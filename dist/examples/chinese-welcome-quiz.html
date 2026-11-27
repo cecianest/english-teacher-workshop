@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>③ 중국어 환영 카드 & 퀴즈</title>
+<style>
+  :root{--ink:#22302b;--sub:#5f7169;--brand:#1f9d74;--brand2:#57c39a;--accent:#e8562a;--line:#dcefe7;--soft:#eef8f3}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif;color:var(--ink);
+    background:linear-gradient(160deg,#eef8f3,#e2f3ec);min-height:100vh}
+  .wrap{max-width:820px;margin:0 auto;padding:16px 14px 60px}
+  header.top{text-align:center;padding:14px 10px 4px}
+  .badge{display:inline-block;background:var(--brand);color:#fff;border-radius:20px;padding:4px 14px;font-size:13px;font-weight:700}
+  header.top h1{margin:8px 0 0;font-size:25px}
+  header.top h1 .zh{color:var(--brand)}
+  header.top p{margin:6px 0 0;color:var(--sub);font-size:14px}
+  .maker{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:12px auto 0;font-size:13px;color:var(--sub)}
+  .maker input{border:1px solid var(--line);border-radius:20px;padding:6px 12px;font-size:13px;outline:none;background:#fff}
+  .safebar{display:flex;gap:8px;background:var(--soft);border:1px dashed var(--brand2);border-radius:14px;padding:10px 14px;margin:12px 0;font-size:13px;color:#356;line-height:1.5}
+  .safebar b{color:var(--brand)}
+  .tabs{display:flex;gap:8px;justify-content:center;margin:14px 0 10px}
+  .tab{cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:22px;padding:9px 16px;font-size:14px;font-weight:700}
+  .tab.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 30px rgba(30,130,90,.07);padding:18px 16px}
+  .view{display:none}.view.on{display:block}
+  /* flashcards */
+  .cards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+  .fcard{width:150px;height:150px;perspective:900px;cursor:pointer}
+  .inner{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+  .fcard.flip .inner{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid var(--line)}
+  .front{background:var(--soft)} .front .zh{font-size:40px;font-weight:800;color:var(--brand)}
+  .front small{color:var(--sub);margin-top:8px;font-size:12px}
+  .back{background:#fff;transform:rotateY(180deg);padding:10px;text-align:center}
+  .back .pin{color:var(--brand);font-weight:700;font-size:15px}.back .ko{margin-top:4px;font-size:14px}
+  .back .say{margin-top:10px;border:none;background:var(--brand);color:#fff;border-radius:14px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer}
+  .hintline{text-align:center;color:var(--sub);font-size:13px;margin-top:12px}
+  /* card maker */
+  .mk{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;justify-content:center}
+  .mk label{display:block;font-size:12px;color:var(--sub);margin-bottom:6px;font-weight:700}
+  .mk select,.mk input{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px;outline:none}
+  .emojis{display:flex;gap:6px}.emojis button{border:1px solid var(--line);background:#fff;border-radius:10px;font-size:20px;padding:4px 8px;cursor:pointer}
+  .emojis button.sel{border-color:var(--brand);background:var(--soft)}
+  .preview{margin:18px auto 0;max-width:360px;background:linear-gradient(140deg,#eafaf3,#fff);border:2px solid var(--brand2);border-radius:20px;padding:22px;text-align:center}
+  .preview .big{font-size:34px}.preview .zh{font-size:34px;font-weight:800;color:var(--brand);margin:8px 0}
+  .preview .pin{color:#2f8f7f}.preview .to{color:var(--sub);font-size:14px;margin-top:8px}
+  .preview .say{margin-top:12px;border:none;background:var(--brand);color:#fff;border-radius:16px;padding:8px 16px;font-weight:700;cursor:pointer}
+  /* quiz */
+  .q{font-size:17px;font-weight:700;margin-bottom:12px}
+  .opts{display:flex;flex-direction:column;gap:10px}
+  .opt{text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;font-size:15px;cursor:pointer}
+  .opt:hover{background:var(--soft)} .opt.right{background:#e6f7ef;border-color:var(--brand)} .opt.wrong{background:#fdecec;border-color:#e57373}
+  .qprog{color:var(--sub);font-size:13px;margin-bottom:10px}
+  .result{text-align:center;font-size:18px}
+  .result b{color:var(--brand);font-size:30px}
+  .retry{margin-top:14px;border:none;background:var(--brand);color:#fff;border-radius:16px;padding:10px 18px;font-weight:700;cursor:pointer}
+  .darak{margin-top:16px;background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:13px;color:#356}
+  .darak b{color:var(--brand)} .darak a{color:var(--brand);word-break:break-all}
+  footer{text-align:center;color:var(--sub);font-size:12px;margin-top:18px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="badge">③ 환영 카드 & 퀴즈</span>
+    <h1>중국어 <span class="zh">欢迎你</span> 환영 도우미</h1>
+    <p>欢迎你·一起玩·谢谢你로 친구를 맞이하는 말을 익혀요</p>
+    <div class="maker"><span>🙋 만든 모둠/이름:</span><input id="maker" placeholder="예) 3모둠 · 하윤" maxlength="18"></div>
+  </header>
+  <div class="safebar"><span>🔒</span><div><b>약속</b> · <b>개인정보는 넣지 않아요</b>. 오늘 배우는 <b>정해진 표현만</b> 사용해요.</div></div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-v="learn">📖 카드로 배우기</button>
+    <button class="tab" data-v="make">🎨 환영 카드 만들기</button>
+    <button class="tab" data-v="quiz">✏️ 확인 퀴즈</button>
+  </div>
+
+  <div class="panel">
+    <div class="view on" id="v-learn">
+      <div class="cards" id="cards"></div>
+      <div class="hintline">카드를 눌러 뒤집으면 병음·뜻과 🔊 듣기가 나와요.</div>
+    </div>
+
+    <div class="view" id="v-make">
+      <div class="mk">
+        <div><label>환영 표현 고르기</label><select id="phrase"></select></div>
+        <div><label>꾸미기 이모지</label><div class="emojis" id="emojis"></div></div>
+        <div><label>누구에게 (별명, 안 써도 돼요)</label><input id="to" placeholder="예) 새 친구" maxlength="12"></div>
+      </div>
+      <div class="preview" id="preview"></div>
+      <div class="hintline">완성한 카드를 보며 짝이나 모둠 친구에게 직접 말해 보세요.</div>
+    </div>
+
+    <div class="view" id="v-quiz">
+      <div id="quizbox"></div>
+    </div>
+  </div>
+
+  <div class="darak">📺 <b>다:락방과 함께</b> — 고른 환영 표현을 다:락방 중국어 초급 발음으로 확인하고 따라 말해요. <a href="https://darackbang.iegi.go.kr/" target="_blank">darackbang.iegi.go.kr</a></div>
+  <footer>AI 활용 중국어 기초 표현 학습 도우미 · 창의적 체험활동 다문화교육<br>※ 欢迎你·一起玩·谢谢你 범위 안에서만 안내해요.</footer>
+</div>
+<script>
+const WORDS=[
+  {han:'欢迎你',pin:'huānyíng nǐ',ko:'너를 환영해',use:'친구를 맞이할 때'},
+  {han:'一起玩',pin:'yìqǐ wán',ko:'같이 놀자',use:'함께 놀자고 할 때'},
+  {han:'谢谢你',pin:'xièxie nǐ',ko:'너에게 고마워',use:'친구에게 고마울 때'}];
+const canSpeak=('speechSynthesis'in window);
+function speak(h){try{if(!canSpeak)return;const u=new SpeechSynthesisUtterance(h);u.lang='zh-CN';u.rate=.78;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
+
+/* tabs */
+document.getElementById('tabs').addEventListener('click',e=>{const t=e.target.closest('.tab');if(!t)return;
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+  document.getElementById('v-'+t.dataset.v).classList.add('on');});
+
+/* flashcards */
+const cards=document.getElementById('cards');
+WORDS.forEach(w=>{const c=document.createElement('div');c.className='fcard';
+  c.innerHTML=`<div class="inner"><div class="face front"><div class="zh">${w.han}</div><small>눌러서 뒤집기</small></div>
+   <div class="face back"><div class="pin">${w.pin}</div><div class="ko">${w.ko}</div><div style="font-size:12px;color:#8aa;margin-top:4px">${w.use}</div>${canSpeak?`<button class="say" data-say="${w.han}">🔊 듣기</button>`:''}</div></div>`;
+  c.addEventListener('click',ev=>{if(ev.target.closest('.say')){speak(w.han);return;}c.classList.toggle('flip');});
+  cards.appendChild(c);});
+
+/* card maker */
+const sel=document.getElementById('phrase');
+WORDS.forEach((w,i)=>{const o=document.createElement('option');o.value=i;o.textContent=`${w.han} (${w.ko})`;sel.appendChild(o);});
+const EM=['🎉','🌸','😊','👋','⭐','🍀'];let curEm='🎉';
+const ewrap=document.getElementById('emojis');
+EM.forEach((e,i)=>{const b=document.createElement('button');b.textContent=e;if(i===0)b.classList.add('sel');
+  b.onclick=()=>{document.querySelectorAll('.emojis button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');curEm=e;draw();};ewrap.appendChild(b);});
+function draw(){const w=WORDS[+sel.value];const to=document.getElementById('to').value.trim();
+  document.getElementById('preview').innerHTML=`<div class="big">${curEm}</div><div class="zh">${w.han}</div><div class="pin">${w.pin}</div><div style="margin-top:4px">${w.ko}</div>${to?`<div class="to">💌 ${to}에게</div>`:''}${canSpeak?`<button class="say" onclick="speak('${w.han}')">🔊 듣고 말해보기</button>`:''}`;}
+sel.onchange=draw;document.getElementById('to').addEventListener('input',draw);draw();
+
+/* quiz */
+const QUIZ=[
+  {q:'"欢迎你"는 무슨 뜻일까요?',opts:['너를 환영해','같이 놀자','너에게 고마워'],a:0},
+  {q:'친구와 "같이 놀자"라고 할 때 쓰는 말은?',opts:['谢谢你','一起玩','欢迎你'],a:1},
+  {q:'"谢谢你"를 말해야 하는 상황은?',opts:['헤어질 때','친구가 도와줘서 고마울 때','처음 만났을 때'],a:1},
+  {q:'"一起玩"의 병음으로 알맞은 것은?',opts:['huānyíng nǐ','xièxie nǐ','yìqǐ wán'],a:2}];
+let qi=0,score=0;
+function renderQuiz(){const box=document.getElementById('quizbox');
+  if(qi>=QUIZ.length){box.innerHTML=`<div class="result">퀴즈 끝! 🎉<br>맞은 개수 <b>${score} / ${QUIZ.length}</b><br><button class="retry" onclick="restartQuiz()">다시 풀기</button></div>`;return;}
+  const item=QUIZ[qi];
+  box.innerHTML=`<div class="qprog">문제 ${qi+1} / ${QUIZ.length} · 점수 ${score}</div><div class="q">${item.q}</div><div class="opts">${item.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')}</div>`;
+  box.querySelectorAll('.opt').forEach(btn=>btn.onclick=()=>{
+    const i=+btn.dataset.i;const right=item.a;
+    box.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+    if(i===right){btn.classList.add('right');score++;}
+    else{btn.classList.add('wrong');box.querySelectorAll('.opt')[right].classList.add('right');}
+    setTimeout(()=>{qi++;renderQuiz();},900);
+  });
+}
+function restartQuiz(){qi=0;score=0;renderQuiz();}
+renderQuiz();
+try{const m=localStorage.getItem('maker3');if(m)document.getElementById('maker').value=m;document.getElementById('maker').addEventListener('input',ev=>localStorage.setItem('maker3',ev.target.value));}catch(e){}
+</script>
+</body>
+</html>

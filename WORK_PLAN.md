@@ -13,3 +13,5 @@ Completed: Production https://english-teacher-workshop.vercel.app (Vercel Drop).
 Fix: Vercel canonicalizes /activities/index.html to /activities, breaking relative CSS/JS URLs. Inlined activity CSS/data/runtime in the activity entry so all nine demos survive both URL shapes.
 
 Word Sprint: Split the six Korean meanings from their English example sentences. Added labeled rows in the exercise and review, including the downloadable version.
+
+Original examples: Added five original games at the bottom of the example gallery (three English, two Chinese). Verified byte-identical source copies, inline script syntax and absence of personal API keys or AI API requests. English originals use public style and font assets. Speech-enabled apps use browser speech synthesis.

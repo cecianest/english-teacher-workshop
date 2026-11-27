@@ -21,7 +21,41 @@ const previews=[
 '<span class="mini-label">Switch roles</span><div class="mini-roles"><b>A</b><b>B</b></div><span class="mini-note">같은 미션, 바뀐 역할.</span>'
 ];
 examples.forEach((e,i)=>{e.title=activityMeta[i][0];e.desc=activityMeta[i][2];e.note=i<3?'제공해 주신 원본 아이디어를 바탕으로 새롭게 만든 개선본입니다. 원본 HTML도 아래에서 내려받을 수 있습니다.':'여러 미션과 결과 확인을 갖춘 연수용 체험 앱입니다. 교과서의 표현과 난이도로 바꾸어 활용해 보세요.'});
-const beforeExamplesPage=pages[1];pages[1]=()=>beforeExamplesPage().replace('원본 게임 3종 + 연수용 미니 예시 6종. 미니 예시는 핵심 상호작용을 보여 주는 소규모 데모입니다. 원본 게임의 외부 글꼴·스타일에는 인터넷 연결이 필요합니다.','9개 체험 앱을 수업 활동에 맞게 구성했습니다. 개선본은 외부 API 없이 실행됩니다. 제공된 원본 3종도 수업 팁에서 별도로 내려받을 수 있습니다.');
+const originalExamples = [
+  { language: '영어', title: 'Can I 문장완성 게임', file: 'can-i.html', description: '허락을 구하는 영어 문장을 단어를 골라 완성합니다.' },
+  { language: '영어', title: '뒤죽박죽 영어 문장 맞추기', file: 'sentence.html', description: '섞인 단어를 올바른 순서로 배열해 문장을 만듭니다.' },
+  { language: '영어', title: '폭탄 해체 영어 스펠링 게임', file: 'spelling.html', description: '30초 안에 영어 철자를 완성하는 타임어택입니다.' },
+  { language: '중국어', title: '중국어 역할극 메이커', file: 'chinese-roleplay.html', description: '상황을 골라 인사 역할극 대사를 만들고 발음을 들어 봅니다.' },
+  { language: '중국어', title: '중국어 환영카드 퀴즈', file: 'chinese-welcome-quiz.html', description: '환영 카드를 꾸미고 중국어 표현을 퀴즈로 복습합니다.' },
+];
+
+function renderOriginalExamples() {
+  const cards = originalExamples.map(({ language, title, file, description }) => `
+    <article class="card original-example-card">
+      <div class="tag">${language} · 원본</div>
+      <h3>${title}</h3>
+      <p>${description}</p>
+      <div class="actions">
+        <a class="button primary" href="examples/${file}" target="_blank" rel="noopener" aria-label="${title} 새 창에서 체험하기">새 창에서 체험하기</a>
+        <a class="button" href="examples/${file}" download aria-label="${title} HTML 다운로드">HTML 다운로드</a>
+      </div>
+    </article>
+  `).join('');
+
+  return `
+    <section class="original-examples" aria-labelledby="original-examples-heading">
+      <h2 id="original-examples-heading">원본 수업 웹앱 5종</h2>
+      <p>영어 예시 3종과 중국어 예시 2종을 체험해 보세요.</p>
+      <div class="original-examples-grid">${cards}</div>
+    </section>
+  `;
+}
+
+const beforeExamplesPage = pages[1];
+pages[1] = () => beforeExamplesPage().replace(
+  '원본 게임 3종 + 연수용 미니 예시 6종. 미니 예시는 핵심 상호작용을 보여 주는 소규모 데모입니다. 원본 게임의 외부 글꼴·스타일에는 인터넷 연결이 필요합니다.',
+  '개선된 체험 9종은 외부 API 없이 실행됩니다.'
+) + renderOriginalExamples();
 renderCards=function(){$('#example-grid').innerHTML=examples.map((e,i)=>({e,i})).filter(({e})=>filter==='전체'||filter===e.cat).map(({e,i})=>'<article class="card activity-card"><div class="activity-preview preview-'+i+'" aria-hidden="true">'+previews[i]+'</div><div class="activity-body"><div class="tag">'+e.cat+' · '+activityMeta[i][1]+'</div><h3>'+e.title+'</h3><p>'+e.desc+'</p><div class="actions"><button class="primary" data-demo="'+i+'">체험하기</button><button data-example="'+i+'">프롬프트·수업 팁</button></div></div></article>').join('')};
 demo=function(i){activeExample=i;const e=examples[i];show(e.title,'<iframe class="activity-frame" title="'+e.title+' 개선본 체험" src="activities/index.html?app='+i+'"></iframe><div class="activity-links"><a href="activities/index.html?app='+i+'" target="_blank" rel="noopener">새 창에서 크게 열기</a><a href="activities/downloads/activity-'+i+'.html" download>개선본 HTML 다운로드</a></div>',true)};
 const oldExampleInfo=exampleInfo;exampleInfo=function(i){oldExampleInfo(i);$('#modal-body').insertAdjacentHTML('beforeend','<div class="actions"><a class="button primary" href="activities/downloads/activity-'+i+'.html" download>개선본 HTML 다운로드</a></div>')};

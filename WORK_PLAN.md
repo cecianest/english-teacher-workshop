@@ -15,3 +15,5 @@ Fix: Vercel canonicalizes /activities/index.html to /activities, breaking relati
 Word Sprint: Split the six Korean meanings from their English example sentences. Added labeled rows in the exercise and review, including the downloadable version.
 
 Original examples: Added five original games at the bottom of the example gallery (three English, two Chinese). Verified byte-identical source copies, inline script syntax and absence of personal API keys or AI API requests. English originals use public style and font assets. Speech-enabled apps use browser speech synthesis.
+
+Original examples: Added Elementary Chinese Mission 1 (Panda's First Greeting) as the sixth entry. Verified exact original bytes, valid inline JavaScript, and no external request URLs or API keys. Pronunciation uses browser speech synthesis.

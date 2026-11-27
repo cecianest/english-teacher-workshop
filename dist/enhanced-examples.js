@@ -25,6 +25,7 @@ const originalExamples = [
   { language: '영어', title: 'Can I 문장완성 게임', file: 'can-i.html', description: '허락을 구하는 영어 문장을 단어를 골라 완성합니다.' },
   { language: '영어', title: '뒤죽박죽 영어 문장 맞추기', file: 'sentence.html', description: '섞인 단어를 올바른 순서로 배열해 문장을 만듭니다.' },
   { language: '영어', title: '폭탄 해체 영어 스펠링 게임', file: 'spelling.html', description: '30초 안에 영어 철자를 완성하는 타임어택입니다.' },
+  { language: '중국어', title: '초등중국어 1강 미션 · 판다의 첫 인사', file: 'chinese-mission-1.html', description: '판다와 함께 상황에 맞는 중국어 인사말을 골라 첫 미션을 해결합니다.' },
   { language: '중국어', title: '중국어 역할극 메이커', file: 'chinese-roleplay.html', description: '상황을 골라 인사 역할극 대사를 만들고 발음을 들어 봅니다.' },
   { language: '중국어', title: '중국어 환영카드 퀴즈', file: 'chinese-welcome-quiz.html', description: '환영 카드를 꾸미고 중국어 표현을 퀴즈로 복습합니다.' },
 ];
@@ -44,8 +45,8 @@ function renderOriginalExamples() {
 
   return `
     <section class="original-examples" aria-labelledby="original-examples-heading">
-      <h2 id="original-examples-heading">원본 수업 웹앱 5종</h2>
-      <p>영어 예시 3종과 중국어 예시 2종을 체험해 보세요.</p>
+      <h2 id="original-examples-heading">원본 수업 웹앱 6종</h2>
+      <p>영어 예시 3종과 중국어 예시 3종을 체험해 보세요.</p>
       <div class="original-examples-grid">${cards}</div>
     </section>
   `;

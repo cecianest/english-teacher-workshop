@@ -20,11 +20,102 @@ function close(){modal.close();$('#modal-body').innerHTML=''}$('#close').onclick
 function title(tag,heading,lead){return `<span class="pill">${tag}</span><h1>${heading}</h1><p class="lead">${lead}</p>`}
 function go(n){current=Math.max(0,Math.min(5,n));location.hash=current;render();window.scrollTo(0,0)}
 function render(){ $('#nav').innerHTML=chapters.map((c,i)=>`<button data-go="${i}" class="${i===current?'active':''}" ${i===current?'aria-current="step"':''}>${i+1}. ${c[0]}</button>`).join('');$('#progress').textContent=`${current+1} / 6 단계 · 총 60분`;$('#prev').disabled=current===0;$('#next').textContent=current===5?'처음으로':'다음 단계';$('#main').innerHTML=pages[current]();if(current===1)renderCards();if(current===3){restoreForm();updatePrompt()}if(current===5)restoreChecks();}
+const lessonActivityTypes = [
+  {
+    "value": "writing",
+    "title": "문장 쓰기·자기 점검",
+    "task": "상황과 핵심 표현을 제시하고 학생이 자신의 문장을 작성한 뒤 예시와 점검 기준으로 확인하는 쓰기 활동"
+  },
+  {
+    "value": "dialogue",
+    "title": "상황 대화·역할 연습",
+    "task": "상황별 대화의 빈칸을 알맞은 표현으로 이어 보고, 표현을 바꿔 짝과 역할을 바꿔 말하는 활동"
+  },
+  {
+    "value": "ordering",
+    "title": "단어 배열·문장 완성",
+    "task": "섞인 단어나 의미 덩어리를 버튼으로 배열해 학습 목표에 맞는 문장을 완성하고 어순 힌트로 다시 도전하는 활동"
+  },
+  {
+    "value": "reading",
+    "title": "짧은 글 읽기·근거 찾기",
+    "task": "짧은 글을 읽고 질문에 답한 뒤 정답을 뒷받침하는 구절을 확인하는 읽기 활동"
+  },
+  {
+    "value": "quiz",
+    "title": "표현 고르기·해설 퀴즈",
+    "task": "학생이 상황에 알맞은 영어 표현을 고르고 정답과 오답의 이유를 확인하는 퀴즈"
+  }
+];
+
+const gradeGoalExamples = {
+  "중학교 1학년": [
+    {
+      "label": "과거시제 · 지난 주말",
+      "goal": "일반동사의 과거형을 사용해 지난 주말에 한 일을 말하거나 쓸 수 있다.",
+      "words": "I visited my grandma last Saturday.\nWe went to the park and played badminton.\nWhat did you do last weekend?",
+      "activity": "writing"
+    },
+    {
+      "label": "현재진행형 · 지금 하는 일",
+      "goal": "현재진행형을 사용해 학교에서 사람들이 지금 하고 있는 일을 묻고 답할 수 있다.",
+      "words": "What are they doing?\nThey are making posters for the school festival.\nMina is practicing the piano in the music room.",
+      "activity": "dialogue"
+    },
+    {
+      "label": "to부정사 · 하고 싶은 일",
+      "goal": "want to와 hope to를 사용해 해 보고 싶은 활동이나 바람을 표현할 수 있다.",
+      "words": "I want to join the photography club.\nI hope to take better pictures this year.\nWhat do you want to learn?",
+      "activity": "writing"
+    }
+  ],
+  "중학교 2학년": [
+    {
+      "label": "현재완료 · 경험 인터뷰",
+      "goal": "현재완료를 사용해 해 본 경험이 있는지 묻고 답할 수 있다.",
+      "words": "Have you ever made a short film?\nYes, I have. I made one last year.\nNo, I haven't, but I'd like to try.",
+      "activity": "dialogue"
+    },
+    {
+      "label": "관계대명사 · 인물·사물 설명",
+      "goal": "주격 관계대명사 who 또는 that을 사용해 인물과 사물에 대한 정보를 한 문장으로 연결할 수 있다.",
+      "words": "A volunteer is someone who helps others.\nThis is a lamp that uses solar energy.\nI know a student who designs games.",
+      "activity": "ordering"
+    },
+    {
+      "label": "이유 접속사 · 선택과 이유",
+      "goal": "because를 사용해 선택이나 의견의 이유를 설명할 수 있다.",
+      "words": "I chose the train because it is faster.\nBecause the sky was cloudy, we canceled the outdoor game.\nI like this story because the characters feel real.",
+      "activity": "writing"
+    }
+  ],
+  "중학교 3학년": [
+    {
+      "label": "간접의문문 · 정보 묻기",
+      "goal": "의문사 뒤에 주어와 동사를 배열해 필요한 정보를 정중하게 물을 수 있다.",
+      "words": "Could you tell me where the station is?\nDo you know when the museum closes?\nCould you tell me how I can get to the library?",
+      "activity": "ordering"
+    },
+    {
+      "label": "가정법 과거 · 상상과 제안",
+      "goal": "If I were …, I would …를 사용해 현재와 다른 상황을 가정하고 제안할 수 있다.",
+      "words": "If I were the class president, I would start a book club.\nIf I were in your place, I would talk to the teacher.\nWhat would you change if you were the principal?",
+      "activity": "dialogue"
+    },
+    {
+      "label": "so that · 행동의 목적",
+      "goal": "so that으로 이어진 짧은 글을 읽고, 어떤 행동을 한 목적을 근거와 함께 설명할 수 있다.",
+      "words": "We printed a large map so that visitors could find each classroom.\nMina spoke slowly so that everyone could understand her.\nThe club posts reminders so that students can join on time.",
+      "activity": "reading"
+    }
+  ]
+};
+
 const pages=[
 ()=>`<section class="hero"><div><span class="pill">60분, 수업 아이디어를 화면으로</span><h1>나만의<br>영어 수업 웹앱</h1><p class="lead">코드를 외우는 시간 대신,<br>우리 반에 필요한 활동을 설계하는 시간.</p><div class="actions"><button class="primary" data-go="1">예시부터 체험하기</button><button data-info="goals">오늘 무엇을 만드나요?</button></div></div><div class="hero-art"><div class="specimen"><small>수업 속 한 장면 · 어순 연습</small><div class="english">Can I <span style="border-bottom:3px solid #3155d9">borrow</span><br>your pencil?</div><div><span class="word">Can I</span><span class="word selected">borrow</span><span class="word">your pencil?</span></div><div class="success">아이디어 한 문장 → 직접 쓰는 수업 도구</div></div></div></section><div class="strip"><div><h3>체험하고</h3><p>예시에서 내 수업에 맞는 활동 찾기</p></div><div><h3>만들고 고치고</h3><p>프롬프트로 구현하고 학생처럼 테스트하기</p></div><div><h3>링크로 나누기</h3><p>웹에 올려 동료와 함께 사용해 보기</p></div></div>`,
 ()=>title('체험 · 10분','어떤 활동을 우리 반에 가져갈까요?','')+`<div class="filters">${['전체','어휘','문장','말하기','읽기','쓰기'].map(t=>`<button data-filter="${t}" class="${filter===t?'active':''}">${t}</button>`).join('')}</div><div class="grid" id="example-grid"></div><p class="hint">원본 게임 3종 + 연수용 미니 예시 6종. 미니 예시는 핵심 상호작용을 보여 주는 소규모 데모입니다. 원본 게임의 외부 글꼴·스타일에는 인터넷 연결이 필요합니다.</p>`,
 ()=>title('원리 · 10분','AI에게 맡길 것은 구현,<br>교사가 정할 것은 학습.','대상, 학습 목표, 학생 행동, 피드백, 화면 조건을 구체적으로 알려 주세요.')+`<section class="panel ai-tools"><h2>평소 사용하는 AI로 시작하세요</h2><p>익숙한 도구 하나를 골라 새 대화를 열고 실습하세요.</p><div class="actions"><a class="button primary" href="https://gemini.google.com/" target="_blank" rel="noopener">제미나이</a><a class="button primary" href="https://chatgpt.com/" target="_blank" rel="noopener">챗지피티</a><a class="button primary" href="https://claude.ai/" target="_blank" rel="noopener">클로드</a><a class="button primary" href="https://aistudio.google.com/" target="_blank" rel="noopener">구글 AI 스튜디오</a></div></section><div class="split"><div class="panel"><h2>요청을 수업 설계로 바꾸기</h2><div class="step"><b class="number">1</b><div><h3>대상과 목표</h3><p>중2 · because를 사용해 이유를 말한다.</p></div></div><div class="step"><b class="number">2</b><div><h3>학생의 행동과 피드백</h3><p>단어를 눌러 문장 완성. 오답이면 힌트 후 재도전.</p></div></div><div class="step"><b class="number">3</b><div><h3>화면과 완료 조건</h3><p>한 화면 한 문제. 5문항 후 결과와 다시 하기.</p></div></div><button data-info="compare">막연한 요청과 구체적인 요청 비교</button></div><div class="panel blue"><h2>오늘 사용할 제작 경로</h2><p><b>선택한 AI 도구에서 미리보기 만들기</b><br>학생처럼 실행해 보고 수정 요청하기<br>완성한 뒤 단일 HTML로 받기<br>Netlify에 올려 링크 공유</p><div class="actions"><button class="primary" data-info="studio">AI 도구로 시작하기</button><button data-info="save">HTML 저장 방법</button></div><p class="hint">이번 연수의 완성품은 API 키나 실시간 AI 호출 없이 작동합니다. AI는 만드는 과정을 돕습니다.</p><button data-info="build">받은 파일 형식 확인하기</button></div></div>`,
-()=>title('핵심 실습 · 20분','내 수업을 위한 첫 프롬프트','프롬프트를 보내 미리보기를 만들고, 학생처럼 눌러 보면서 고쳐 보세요.')+`<div class="split"><div class="panel"><h2>수업 조건 정하기</h2><label>대상 학년<select id="grade"><option>중학교 1학년</option><option>중학교 2학년</option><option>중학교 3학년</option></select></label><label>학습 목표<input id="goal" value="Can I ~?를 사용해 상황에 맞게 허락을 구할 수 있다."></label><label>활동 유형<select id="activity">${examples.map((e,i)=>`<option value="${i}">${e.title}</option>`).join('')}</select></label><label>수업에 넣을 표현 / 단어<textarea id="words" rows="3">Can I borrow your pencil? / Can I open the window? / Can I sit here?</textarea></label><label>우리 반을 위한 조건<input id="condition" value="기초 수준 학생을 위해 한국어 상황과 힌트 버튼을 제공"></label><p class="hint">입력은 이 브라우저에 저장됩니다. 학생 이름이나 개인정보는 넣지 마세요.</p></div><div class="panel blue"><h2>복사해서 바로 시작하기</h2><textarea id="prompt-output" aria-label="생성된 프롬프트"></textarea><div class="actions"><button id="copy-prompt" class="primary">프롬프트 복사</button><button id="save-prompt">TXT 저장</button><button data-info="studio">AI 도구로 시작하기</button></div><p class="hint">생성된 문구를 직접 수정할 수 있습니다. 왼쪽 조건을 바꾸면 다시 생성됩니다.</p></div></div><div class="timeline"><span><b>3분</b>조건 정하기</span><span><b>7분</b>미리보기 생성</span><span><b>7분</b>테스트·수정</span><span><b>3분</b>최종 HTML 받기</span></div><section class="panel blue finalize-panel"><h2>미리보기를 다 고쳤다면</h2><p>같은 AI 대화에 최종 요청을 보내 배포용 파일을 받으세요.</p><button class="primary" data-info="final-html">최종 HTML 요청 열기</button></section><div class="actions"><button data-info="save">HTML 저장 방법</button><button data-info="repair">수정 프롬프트 4종</button><button data-info="test">학생처럼 테스트하기</button><button data-info="rescue">생성이 막혔을 때</button></div>`,
+()=>title('핵심 실습 · 20분','내 수업을 위한 첫 프롬프트','프롬프트를 보내 미리보기를 만들고, 학생처럼 눌러 보면서 고쳐 보세요.')+`<div class="split"><div class="panel"><h2>수업 조건 정하기</h2><label>대상 학년<select id="grade"><option>중학교 1학년</option><option>중학교 2학년</option><option>중학교 3학년</option></select></label><fieldset id="goal-examples" class="goal-examples"><legend>학년별 학습 목표 예시</legend><div id="goal-example-list" class="goal-example-list"></div><p class="hint">예시를 누르면 아래 목표·활동·표현이 채워집니다. 교과서마다 단원 순서는 다를 수 있어요.</p></fieldset><label>학습 목표<input id="goal"></label><label>활동 유형<select id="activity">${lessonActivityOptions()}</select></label><label>수업에 넣을 표현 / 단어<textarea id="words" rows="3"></textarea></label><label>우리 반을 위한 조건<input id="condition" value="기초 수준 학생을 위해 한국어 상황과 힌트 버튼을 제공"></label><p class="hint">입력은 이 브라우저에 저장됩니다. 학생 이름이나 개인정보는 넣지 마세요.</p></div><div class="panel blue"><h2>복사해서 바로 시작하기</h2><textarea id="prompt-output" aria-label="생성된 프롬프트"></textarea><div class="actions"><button id="copy-prompt" class="primary">프롬프트 복사</button><button id="save-prompt">TXT 저장</button><button data-info="studio">AI 도구로 시작하기</button></div><p class="hint">생성된 문구를 직접 수정할 수 있습니다. 왼쪽 조건을 바꾸면 다시 생성됩니다.</p></div></div><div class="timeline"><span><b>3분</b>조건 정하기</span><span><b>7분</b>미리보기 생성</span><span><b>7분</b>테스트·수정</span><span><b>3분</b>최종 HTML 받기</span></div><section class="panel blue finalize-panel"><h2>미리보기를 다 고쳤다면</h2><p>같은 AI 대화에 최종 요청을 보내 배포용 파일을 받으세요.</p><button class="primary" data-info="final-html">최종 HTML 요청 열기</button></section><div class="actions"><button data-info="save">HTML 저장 방법</button><button data-info="repair">수정 프롬프트 4종</button><button data-info="test">학생처럼 테스트하기</button><button data-info="rescue">생성이 막혔을 때</button></div>`,
 ()=>title('배포 · 10분','내 컴퓨터의 파일을<br>학생이 여는 링크로.','Netlify Drop으로 배포합니다. 오늘은 완성된 index.html이 들어 있는 폴더를 사용합니다.')+`<div class="split"><div class="panel"><div class="step"><b class="number">1</b><div><h3>폴더 준비</h3><p>english-app 폴더를 만들고 완성한 파일을<br><b>index.html</b>이라는 이름으로 넣습니다.</p><div class="actions"><button data-info="final-html">최종 HTML 요청 열기</button><button data-info="folder">폴더 구조 보기</button></div></div></div><div class="step"><b class="number">2</b><div><h3>Netlify 회원가입·로그인</h3><p>처음이라면 회원가입을 하고, 계정이 있다면 로그인하세요.</p><div class="actions"><a class="button primary" href="https://app.netlify.com/signup" target="_blank" rel="noopener">Netlify 회원가입</a><a class="button" href="https://app.netlify.com/login" target="_blank" rel="noopener">로그인</a></div></div></div><div class="step"><b class="number">3</b><div><h3>Netlify에 폴더 올리기</h3><p>가입·로그인을 마친 뒤 아래 Drop 화면을 열어 폴더를 끌어 놓습니다.</p><a class="button primary" href="https://app.netlify.com/drop" target="_blank" rel="noopener">Netlify Drop 열기</a></div></div><div class="step"><b class="number">4</b><div><h3>링크를 열고 공유</h3><p>발급된 주소를 다른 기기에서 열어 문제 풀이와 다시 하기를 확인합니다.</p></div></div></div><div class="panel blue"><h2>올리기 전, 이것만 확인</h2><label class="check"><input type="checkbox">첫 화면 파일 이름이 index.html인가요?</label><label class="check"><input type="checkbox">파일을 열어 정답·오답·다시 하기를 확인했나요?</label><label class="check"><input type="checkbox">개인정보와 API 키가 없는가요?</label><label class="check"><input type="checkbox">이미지가 있다면 같은 폴더 안에 있나요?</label><div class="actions"><button data-info="deployfix">화면이 안 나올 때</button><button data-info="update">수정한 파일 다시 올리기</button></div><p class="hint">내려받은 ZIP에 package.json이나 src 폴더가 있다면, 이번 단일 HTML 실습 파일과 다릅니다.</p><button data-info="build">프로젝트 파일을 받았다면</button></div></div><p class="hint">서비스 화면·정책은 바뀔 수 있습니다. 2026.11.27 공식 문서 확인 · <a href="https://docs.netlify.com/deploy/create-deploys/" target="_blank" rel="noopener">Netlify 배포 안내</a></p>`,
 ()=>title('마무리 · 5분','웹앱 하나보다 중요한 것,<br>수업 속 쓰임 하나.','완성한 링크를 짝과 나누고, 다음 수업에서 사용할 장면을 정해 보세요.')+`<div class="split"><div class="panel"><h2>오늘의 출구 티켓</h2><label>내 수업에서 사용할 때<textarea id="exit-note" rows="4" placeholder="예: 중1 허락 구하기 수업 도입에 5분 동안 사용하고, 짝에게 실제로 허락을 구하는 활동으로 연결한다."></textarea></label><label>완성한 웹앱 주소<input id="exit-url" type="url" placeholder="https://내-웹앱.netlify.app"></label><button id="download-note" class="primary">내 실습 기록 저장</button><p class="hint">기록은 이 브라우저에만 저장되며 강사에게 자동 제출되지 않습니다.</p></div><div class="panel blue"><h2>수업 투입 전 마지막 점검</h2>${['영어 표현과 정답을 교사가 검토했다.','오답을 배움으로 연결하는 설명이 있다.','휴대폰에서도 글씨와 버튼이 잘 보인다.','학생 정보 없이 활동할 수 있다.','접속이 안 될 때 사용할 대체 활동이 있다.'].map((t,i)=>`<label class="check"><input data-final-check="${i}" type="checkbox">${t}</label>`).join('')}<button data-info="resources">공식 안내와 다음 실습</button></div></div>`
 ];
@@ -67,8 +158,70 @@ info['final-html'] = [
 
 function promptFor(e,grade,goal,words,condition){return `너는 중학교 영어 수업용 웹앱 개발자야.\n\n[대상] ${grade}\n[학습 목표] ${goal}\n[활동] ${e.task}\n[학습 내용] ${words}\n[우리 반 조건] ${condition}\n\n[필수 동작]\n시작 안내, 활동 화면, 결과 또는 자기 점검, 다시 하기 버튼을 구현해 줘. 퀴즈라면 문항 5개를 만들고 한 화면에 하나씩 보여 줘. 정답·오답 모두 이유를 설명하고, 오답은 힌트 후 재도전하게 해 줘. 점수가 중복으로 오르지 않게 하고 다시 하기에서 상태를 초기화해 줘. 쓰기·말하기 활동은 정답을 임의로 자동 판정하지 말고 자기 점검 기준을 제시해 줘.\n\n[화면]\n한국어 안내, 자연스러운 영어 예문, 20px 이상 본문, 큰 버튼, 충분한 대비. 휴대폰과 PC에서 잘 보이게 해 줘. 키보드로 조작 가능하게 하고 효과음과 시간 제한은 필수가 아니야.\n\n[미리보기]\n이 도구에서 지원하는 웹앱 미리보기로, 버튼을 직접 눌러 볼 수 있는 첫 버전을 만들어 줘. 내가 시험해 본 뒤 같은 대화에서 수정할 수 있게 해 줘. 학생용 활동은 외부 AI API, 로그인, 개인정보 수집 없이 작동하게 해 줘. 교사가 문항을 바꾸기 쉽도록 데이터 부분에 주석을 달아 줘. 실제 영어 정답과 해설은 교사가 검토할 수 있게 명확히 제시해 줘.`}
 function getSaved(){try{return JSON.parse(localStorage.getItem('english-workshop')||'{}')}catch{return {}}}function savePart(part){try{localStorage.setItem('english-workshop',JSON.stringify({...getSaved(),...part}))}catch{toast('이 환경에서는 자동 저장할 수 없습니다. TXT로 저장하세요.')}}
-function restoreForm(){const f=getSaved().form;if(f)for(const id of ['grade','goal','activity','words','condition'])if(f[id]!=null)$('#'+id).value=f[id]}
-function updatePrompt(){const f={};for(const id of ['grade','goal','activity','words','condition'])f[id]=$('#'+id).value;$('#prompt-output').value=promptFor(examples[Number(f.activity)]||examples[0],f.grade,f.goal,f.words,f.condition);savePart({form:f})}
+function lessonActivityOptions() {
+  const types = lessonActivityTypes.map(({ value, title }) => `<option value="${value}">${title}</option>`).join('');
+  const demos = examples.map((example, index) => `<option value="${index}">${example.title}</option>`).join('');
+  return `<optgroup label="활동 방식">${types}</optgroup><optgroup label="체험 앱의 활동 사용">${demos}</optgroup>`;
+}
+
+function renderGradeGoalExamples() {
+  const list = $('#goal-example-list');
+  if (!list) return;
+  const goals = gradeGoalExamples[$('#grade').value] || [];
+  list.innerHTML = goals.map(({ label }, index) => `<button type="button" data-goal-example="${index}" aria-pressed="false">${label}</button>`).join('');
+}
+
+function setGradeGoalExample(example) {
+  $('#goal').value = example.goal;
+  $('#words').value = example.words;
+  $('#activity').value = example.activity;
+}
+
+function matchingGoalIndex(form) {
+  return (gradeGoalExamples[form?.grade] || []).findIndex(example =>
+    example.goal === form.goal && example.words === form.words && example.activity === form.activity
+  );
+}
+
+function restoreForm() {
+  const form = getSaved().form;
+  if (form) {
+    for (const id of ['grade', 'goal', 'activity', 'words', 'condition']) {
+      if (form[id] != null) $('#' + id).value = form[id];
+    }
+  }
+  const legacyDefault = form?.activity === '0' &&
+    form.goal === 'Can I ~?를 사용해 상황에 맞게 허락을 구할 수 있다.' &&
+    form.words === 'Can I borrow your pencil? / Can I open the window? / Can I sit here?';
+  if (!form || legacyDefault) setGradeGoalExample(gradeGoalExamples[$('#grade').value][0]);
+  renderGradeGoalExamples();
+}
+
+function updatePrompt() {
+  const form = {};
+  for (const id of ['grade', 'goal', 'activity', 'words', 'condition']) form[id] = $('#' + id).value;
+  const activity = lessonActivityTypes.find(type => type.value === form.activity) || examples[form.activity] || lessonActivityTypes[0];
+  $('#prompt-output').value = promptFor(activity, form.grade, form.goal, form.words, form.condition);
+  const selected = matchingGoalIndex(form);
+  document.querySelectorAll('[data-goal-example]').forEach(button => {
+    button.setAttribute('aria-pressed', String(Number(button.dataset.goalExample) === selected));
+  });
+  savePart({ form });
+}
+
+document.addEventListener('click', event => {
+  const button = event.target.closest('button[data-goal-example]');
+  if (!button) return;
+  const goals = gradeGoalExamples[$('#grade').value];
+  setGradeGoalExample(goals[Number(button.dataset.goalExample)]);
+  updatePrompt();
+});
+
+function changeGradeGoalExamples() {
+  const previousIndex = matchingGoalIndex(getSaved().form);
+  if (previousIndex >= 0) setGradeGoalExample(gradeGoalExamples[$('#grade').value][previousIndex]);
+  renderGradeGoalExamples();
+}
 function download(name,text){const u=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function exampleInfo(i){const e=examples[i];show(e.title+' · 수업 설계',`<span class="pill">${e.goal}</span><p>${e.note||'핵심 활동을 짧게 체험하는 미니 예시입니다. 수업용으로 만들 때에는 본문·문항 수·난이도를 교과서에 맞게 확장하세요.'}</p><h3>이 예시를 만드는 프롬프트</h3><pre>${escapeHtml(promptFor(e,'중학교 2학년',e.goal,'교사가 검토할 수 있는 쉬운 예문 5개','한 화면 한 활동, 한국어 힌트 제공'))}</pre><div class="actions"><button data-use="${i}" class="primary">이 활동으로 실습하기</button><button data-copy-example="${i}">예시 프롬프트 복사</button>${e.file?`<a class="button" href="examples/${e.file}" download>원본 HTML 다운로드</a>`:''}</div>`)}
 const quizzes={vocab:{q:'Jina always tells the truth. She is _____.',a:['honest','noisy','sleepy'],correct:0,why:'tells the truth(진실을 말한다)가 단서입니다. honest는 정직한이라는 뜻입니다.'},grammar:{q:'Yesterday, I go to the library.\n올바르게 고친 문장을 고르세요.',a:['Yesterday, I goes to the library.','Yesterday, I went to the library.','Yesterday, I going to the library.'],correct:1,why:'Yesterday는 과거를 나타냅니다. go의 과거형 went를 씁니다.'},dialogue:{q:'A: Why don’t we play badminton after school?\nB: _____',a:['It is under the desk.','I was born in May.','Sounds great!'],correct:2,why:'Why don’t we ~?는 제안입니다. Sounds great!로 기쁘게 수락할 수 있습니다.'},reading:{q:'Mina walks to school every day. She brings a reusable bottle and turns off the lights when she leaves a room. Small actions can help our planet.\n\n이 글의 중심 내용은?',a:['학교 가는 길을 찾는 방법','환경을 지키는 작은 실천','새로운 운동을 배우는 방법'],correct:1,why:'걷기, 재사용 물병, 불 끄기는 환경을 위한 실천입니다. 마지막 문장이 중심 내용을 정리합니다.'}};
@@ -84,7 +237,7 @@ if(d.answer!=null){const q=quizzes[examples[activeExample].type];$('#feedback').
 if(b.id==='writing-check'){$('#feedback').innerHTML=$('#writing').value.trim()?'<p>자동 채점 결과가 아닙니다. 내가 쓴 문장을 직접 확인하세요.</p><label class="check"><input type="checkbox">좋아하는 활동을 썼나요?</label><label class="check"><input type="checkbox">because 뒤에 주어와 동사가 있나요?</label><label class="check"><input type="checkbox">대문자로 시작하고 마침표로 끝냈나요?</label>':'<p>먼저 나의 한 문장을 써 주세요.</p>'}
 if(b.id==='draw-card'){mission=(mission+1+Math.floor(Math.random()*2))%3;let m=missions[mission];$('#mission').textContent=m[0];$('#roles').innerHTML=m[1]+'<br>'+m[2];$('#support').textContent=m[3]}
 if(b.id==='copy-prompt')copy($('#prompt-output').value);if(b.id==='save-prompt')download('내-수업-프롬프트.txt',$('#prompt-output').value);if(d.minutes){running=false;remaining=Number(d.minutes)*60;displayTimer()}if(b.id==='toggle-timer'){running=!running;if(running&&remaining===0)remaining=300;deadline=Date.now()+remaining*1000;displayTimer()}if(b.id==='reset-timer'){running=false;remaining=300;displayTimer()}if(b.id==='download-note')download('영어-웹앱-실습기록.txt','수업 적용 계획\n'+$('#exit-note').value+'\n\n웹앱 주소\n'+$('#exit-url').value+'\n\n점검\n'+[...document.querySelectorAll('[data-final-check]')].map(x=>(x.checked?'[완료] ':'[미완료] ')+x.parentElement.textContent).join('\n'));});
-document.addEventListener('input',e=>{if(['grade','goal','activity','words','condition'].includes(e.target.id))updatePrompt();if(['exit-note','exit-url'].includes(e.target.id))savePart({note:$('#exit-note').value,url:$('#exit-url').value});if(e.target.dataset.finalCheck!=null){const checks={};document.querySelectorAll('[data-final-check]').forEach(x=>checks[x.dataset.finalCheck]=x.checked);savePart({checks})}});
+document.addEventListener('input',e=>{if(e.target.id==='grade')changeGradeGoalExamples();if(['grade','goal','activity','words','condition'].includes(e.target.id))updatePrompt();if(['exit-note','exit-url'].includes(e.target.id))savePart({note:$('#exit-note').value,url:$('#exit-url').value});if(e.target.dataset.finalCheck!=null){const checks={};document.querySelectorAll('[data-final-check]').forEach(x=>checks[x.dataset.finalCheck]=x.checked);savePart({checks})}});
 $('#prev').onclick=()=>go(current-1);$('#next').onclick=()=>go(current===5?0:current+1);$('#timer').onclick=timerDialog;$('#present').onclick=()=>{document.body.classList.toggle('presenting');$('#present').textContent=document.body.classList.contains('presenting')?'기본 화면':'화면 확대'};
 if($('#notes')) $('#notes').onclick=()=>show('강사 진행 메모',`<p><b>핵심 메시지:</b> 재미있는 효과보다 학습 목표와 피드백이 먼저입니다.</p>${chapters.map((c,i)=>`<div class="step"><b>${c[2]}</b><div><h3>${c[0]}</h3><p>${['오늘의 목표를 안내하고 참여자가 사용할 AI 도구의 접속 상태를 확인합니다.','예시 두 개만 골라 체험하게 하고 학습 목표를 말하게 합니다.','막연한 요청과 구체적인 요청을 비교합니다. 단일 HTML 경로를 시연합니다.','3분 설계, 7분 생성, 7분 수정, 3분 짝 체험. 생성이 늦으면 예시 다운로드로 배포 단계에 합류시킵니다.','강사가 폴더 준비부터 먼저 시연합니다. 로그인 지연은 짝과 함께 진행하게 합니다.','짝에게 링크를 보내고 수업 적용 한 문장을 작성합니다.'][i]}</p></div></div>`).join('')}<p>접속 제한이나 생성 지연에 대비해 원본 예시 HTML을 미리 내려받아 두세요. 전체 예시를 모두 설명하기보다 교사의 선택 시간을 확보하세요.</p>`);
 window.addEventListener('hashchange',()=>{const n=Number(location.hash.slice(1));if(Number.isInteger(n)&&n>=0&&n<6&&n!==current){current=n;render()}});document.addEventListener('keydown',e=>{if(modal.open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowRight')go(current+1);if(e.key==='ArrowLeft')go(current-1)});let initial=Number(location.hash.slice(1));current=Number.isInteger(initial)&&initial>=0&&initial<6?initial:0;render();

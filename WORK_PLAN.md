@@ -19,3 +19,5 @@ Original examples: Added five original games at the bottom of the example galler
 Original examples: Added Elementary Chinese Mission 1 (Panda's First Greeting) as the sixth entry. Verified exact original bytes, valid inline JavaScript, and no external request URLs or API keys. Pronunciation uses browser speech synthesis.
 
 Workshop flow: First requests now ask for an interactive preview without specifying a file format, across examples, free prompts, and textbook PDF follow-up. Added a separate copyable single-HTML export request for the end of practice and deploy setup.
+
+Added three selectable objective examples per middle-school grade based on EBS content. Each fills an aligned activity and original English sample sentences. Replaced the untouched legacy Can I default while retaining manual drafts and gallery entry points.

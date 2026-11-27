@@ -7,3 +7,5 @@ GitHub: https://github.com/cecianest/english-teacher-workshop
 Vercel: Direct upload of dist; Git integration is not connected. Production publication in progress.
 
 Revision: Removed sidebar durations, header chapter label, sidebar notes block and example lead. Renamed workshop caption. Added four direct AI tool links. Short production alias requested.
+
+Completed: Production https://english-teacher-workshop.vercel.app (Vercel Drop). Short link https://is.gd/eng1127. Updated UI and four AI links verified by public HTTP. GitHub source current; automatic Git deployment not connected.

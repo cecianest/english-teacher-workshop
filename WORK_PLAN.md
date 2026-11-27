@@ -21,3 +21,5 @@ Original examples: Added Elementary Chinese Mission 1 (Panda's First Greeting) a
 Workshop flow: First requests now ask for an interactive preview without specifying a file format, across examples, free prompts, and textbook PDF follow-up. Added a separate copyable single-HTML export request for the end of practice and deploy setup.
 
 Added three selectable objective examples per middle-school grade based on EBS content. Each fills an aligned activity and original English sample sentences. Replaced the untouched legacy Can I default while retaining manual drafts and gallery entry points.
+
+Added an in-page HTML preview fallback to prompt practice. Supports full HTML and Markdown HTML code fences, re-running edits, and a copyable fallback request for multi-file projects. Runs in an opaque sandboxed iframe with a restricted resource policy. Browser-verified rendering, JavaScript button response, and non-HTML guidance.

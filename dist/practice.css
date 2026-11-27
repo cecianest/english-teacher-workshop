@@ -9,3 +9,16 @@
 .goal-example-list button { padding: 8px 13px; font-size: 14px; text-align: left; }
 .theme-5 .goal-example-list button[aria-pressed="true"], .goal-example-list button[aria-pressed="true"] { background: var(--accent, #4935a4); color: #fff; }
 .goal-examples .hint { margin: 8px 0 0; }
+
+.html-preview-entry { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; margin-top: 20px; }
+.html-preview-entry h2, .html-preview-result h3 { margin: 0; }
+.html-preview-entry p { margin: 6px 0 0; }
+.html-preview-workspace { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 20px; }
+.html-preview-editor label { margin-top: 0; font-weight: 700; }
+.html-preview-editor textarea { box-sizing: border-box; min-height: 220px; width: 100%; resize: vertical; font: 14px/1.55 Consolas, monospace; }
+.html-preview-editor .actions { margin-top: 12px; }
+.html-preview-help summary { cursor: pointer; font-size: 14px; }
+.html-preview-result { padding: 16px; background: #f6f4fc; border-radius: 14px; }
+#modal-body .html-preview-result iframe { display: block; height: clamp(330px, 52vh, 620px); background: #fff; }
+#modal-body .html-preview-result iframe[hidden] { display: none; }
+@media (max-width: 720px) { .html-preview-workspace { grid-template-columns: 1fr; } .html-preview-editor textarea { min-height: 160px; } }

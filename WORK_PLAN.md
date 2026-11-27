@@ -17,3 +17,5 @@ Word Sprint: Split the six Korean meanings from their English example sentences.
 Original examples: Added five original games at the bottom of the example gallery (three English, two Chinese). Verified byte-identical source copies, inline script syntax and absence of personal API keys or AI API requests. English originals use public style and font assets. Speech-enabled apps use browser speech synthesis.
 
 Original examples: Added Elementary Chinese Mission 1 (Panda's First Greeting) as the sixth entry. Verified exact original bytes, valid inline JavaScript, and no external request URLs or API keys. Pronunciation uses browser speech synthesis.
+
+Workshop flow: First requests now ask for an interactive preview without specifying a file format, across examples, free prompts, and textbook PDF follow-up. Added a separate copyable single-HTML export request for the end of practice and deploy setup.

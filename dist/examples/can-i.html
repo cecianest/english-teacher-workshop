@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Can I ~? 허락 구하기 영어 게임</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka (Rounded, Cute) & Gowun Dodum (Cute Korean Font) -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Fredoka', 'Gowun Dodum', sans-serif;
+            background-color: #f0fdf4; /* Light pastel green background */
+        }
+        
+        /* Bouncy Animation on Click */
+        .btn-bounce {
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .btn-bounce:active {
+            transform: scale(0.9) translateY(4px);
+            box-shadow: 0 2px 0px rgba(0,0,0,0.1);
+        }
+
+        /* Continuous gentle floating animation */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(1deg); }
+        }
+        .animate-float {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        /* Success pop animation */
+        @keyframes popSuccess {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .pop-success {
+            animation: popSuccess 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* Shake animation for wrong answer */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Custom scrollbar for friendly look */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        /* Confetti piece styling */
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: fall linear forwards;
+        }
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-pink-100 via-amber-50 to-emerald-100 overflow-x-hidden">
+
+    <!-- Confetti Container -->
+    <div id="confetti-container" class="fixed inset-0 pointer-events-none z-50 overflow-hidden"></div>
+
+    <!-- Main Board Game Container -->
+    <div class="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border-8 border-yellow-200 overflow-hidden relative flex flex-col min-h-[600px] md:min-h-[650px]">
+        
+        <!-- Header Ribbon -->
+        <div class="bg-gradient-to-r from-yellow-300 via-pink-300 to-sky-300 p-4 text-center border-b-4 border-yellow-100 flex items-center justify-between px-6">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">🧸</span>
+                <span class="font-bold text-white text-lg md:text-xl drop-shadow-[0_1.5px_1.5px_rgba(0,0,0,0.3)]">Can I ~? 허락 구하기 게임</span>
+            </div>
+            <!-- Progress Indicator -->
+            <div id="progress-bar-container" class="hidden flex items-center gap-2">
+                <div class="w-24 md:w-32 bg-white/50 h-3 rounded-full overflow-hidden">
+                    <div id="progress-bar-fill" class="bg-emerald-400 h-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <span id="progress-text" class="text-xs font-bold text-white bg-black/20 px-2 py-0.5 rounded-full">0/6</span>
+            </div>
+        </div>
+
+        <!-- SCREENS CONTAINER -->
+        <div class="flex-grow p-6 flex flex-col justify-between relative">
+
+            <!-- 1. LOBBY SCREEN -->
+            <div id="screen-lobby" class="flex flex-col items-center justify-center text-center py-8 space-y-6">
+                <div class="animate-float">
+                    <span class="text-7xl md:text-8xl drop-shadow-lg">🐶</span>
+                </div>
+                <div class="space-y-2">
+                    <h1 class="text-3xl md:text-4xl font-extrabold text-pink-500 drop-shadow-sm">안녕, 친구들! 👋</h1>
+                    <p class="text-gray-600 text-sm md:text-base font-medium">귀여운 캐릭터들과 함께 영어로 <span class="bg-yellow-200 px-1 rounded font-bold text-yellow-800">허락 구하기 문장</span>을 배워볼까요?</p>
+                </div>
+
+                <div class="bg-blue-50 p-4 rounded-2xl border-2 border-dashed border-blue-200 text-left w-full max-w-md space-y-1.5 text-xs md:text-sm">
+                    <p class="font-bold text-blue-700 text-center text-sm md:text-base mb-1">💡 학습할 핵심 표현들</p>
+                    <div class="flex justify-between text-gray-700"><span class="font-semibold">🙋‍♂️ Can I sit here?</span> <span>여기에 앉아도 될까요?</span></div>
+                    <div class="flex justify-between text-emerald-600"><span class="font-semibold">🟢 Yes, you can.</span> <span>응, 그래도 돼.</span></div>
+                    <div class="flex justify-between text-gray-700"><span class="font-semibold">🙋‍♀️ Can I touch this?</span> <span>이걸 만져도 될까요?</span></div>
+                    <div class="flex justify-between text-rose-500"><span class="font-semibold">🔴 Sorry, you can't.</span> <span>미안하지만 안 돼.</span></div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-4 w-full justify-center pt-2">
+                    <button onclick="startLearning()" class="btn-bounce bg-emerald-400 hover:bg-emerald-500 text-white font-extrabold text-lg py-4 px-8 rounded-2xl shadow-lg border-b-4 border-emerald-600 transition duration-150">
+                        📖 먼저 공부하기
+                    </button>
+                    <button onclick="startGame()" class="btn-bounce bg-pink-400 hover:bg-pink-500 text-white font-extrabold text-lg py-4 px-8 rounded-2xl shadow-lg border-b-4 border-pink-600 transition duration-150">
+                        🎮 바로 게임하기!
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. LEARNING SCREEN -->
+            <div id="screen-learn" class="hidden flex flex-col justify-between h-full space-y-6">
+                <div class="text-center">
+                    <span class="bg-purple-100 text-purple-700 font-bold px-3 py-1 rounded-full text-xs">📖 공부하는 중</span>
+                    <h2 class="text-2xl font-extrabold text-gray-800 mt-2">표현을 누르면 원어민 소리가 나요!</h2>
+                </div>
+
+                <!-- Learning Cards Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-grow items-center justify-center max-w-xl mx-auto w-full">
+                    
+                    <!-- Card 1 (Sit Permission) -->
+                    <div class="bg-amber-50 p-5 rounded-2xl border-4 border-amber-200 flex flex-col justify-between h-56 hover:shadow-md transition">
+                        <div class="flex justify-between items-start">
+                            <span class="text-3xl">🪑</span>
+                            <button onclick="playTTS('Can I sit here? Yes, you can. Thank you. You are welcome.')" class="btn-bounce bg-amber-400 hover:bg-amber-500 text-white p-2 rounded-full w-10 h-10 flex items-center justify-center shadow-md">
+                                <i class="fas fa-volume-up"></i>
+                            </button>
+                        </div>
+                        <div class="space-y-1 my-2">
+                            <p class="font-extrabold text-amber-800 text-base md:text-lg">Can I sit here?</p>
+                            <p class="text-xs text-gray-500">여기 앉아도 되나요?</p>
+                            <p class="font-extrabold text-emerald-600 text-sm md:text-base">→ Yes, you can.</p>
+                            <p class="text-xs text-gray-500">응, 앉아도 돼.</p>
+                        </div>
+                        <div class="text-[10px] text-gray-400 border-t border-amber-100 pt-1 flex justify-between">
+                            <span>Thank you.</span>
+                            <span>You're welcome!</span>
+                        </div>
+                    </div>
+
+                    <!-- Card 2 (Touch Permission) -->
+                    <div class="bg-rose-50 p-5 rounded-2xl border-4 border-rose-200 flex flex-col justify-between h-56 hover:shadow-md transition">
+                        <div class="flex justify-between items-start">
+                            <span class="text-3xl">🧸</span>
+                            <button onclick="playTTS('Can I touch this? Sorry, you can\'t. You can\'t touch this.')" class="btn-bounce bg-rose-400 hover:bg-rose-500 text-white p-2 rounded-full w-10 h-10 flex items-center justify-center shadow-md">
+                                <i class="fas fa-volume-up"></i>
+                            </button>
+                        </div>
+                        <div class="space-y-1 my-2">
+                            <p class="font-extrabold text-rose-800 text-base md:text-lg">Can I touch this?</p>
+                            <p class="text-xs text-gray-500">이걸 만져도 되나요?</p>
+                            <p class="font-extrabold text-rose-600 text-sm md:text-base">→ Sorry, you can't.</p>
+                            <p class="text-xs text-gray-500">미안하지만 안 된단다.</p>
+                        </div>
+                        <div class="text-[10px] text-gray-400 border-t border-rose-100 pt-1 flex justify-between">
+                            <span>You can't touch this.</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="flex justify-center pt-2">
+                    <button onclick="startGame()" class="btn-bounce bg-pink-400 hover:bg-pink-500 text-white font-extrabold text-lg py-3 px-10 rounded-2xl shadow-lg border-b-4 border-pink-600 transition duration-150">
+                        💪 공부 완료! 이제 퀴즈 풀기
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. GAME SCREEN -->
+            <div id="screen-game" class="hidden flex flex-col justify-between flex-grow space-y-6">
+                <!-- Mascot & Question Hint Bubble -->
+                <div class="flex items-start gap-3 bg-sky-50 p-4 rounded-2xl border-2 border-sky-100 relative">
+                    <div class="text-4xl animate-bounce">🐹</div>
+                    <div class="space-y-1">
+                        <p class="text-xs font-bold text-sky-500">햄스터 샘이 힌트를 줄게요!</p>
+                        <p id="game-hint" class="text-sm md:text-base font-extrabold text-gray-700">빈칸에 들어갈 알맞은 단어를 선택해 문장을 완성해봐!</p>
+                    </div>
+                </div>
+
+                <!-- Main Quiz Board Card -->
+                <div class="bg-yellow-50/50 rounded-2xl border-4 border-yellow-200 p-6 flex flex-col items-center justify-center text-center space-y-6 min-h-[220px]">
+                    <div class="flex items-center gap-3">
+                        <span id="quiz-icon" class="text-4xl md:text-5xl">🪑</span>
+                        <!-- Play Quiz Sound Button -->
+                        <button id="quiz-sound-btn" onclick="playQuizSentence()" class="btn-bounce bg-sky-400 hover:bg-sky-500 text-white rounded-full p-2 w-8 h-8 flex items-center justify-center text-xs shadow">
+                            <i class="fas fa-volume-up"></i>
+                        </button>
+                    </div>
+
+                    <!-- Sentence with Blanks -->
+                    <div id="quiz-sentence-container" class="text-xl md:text-2xl font-extrabold text-gray-800 tracking-wide leading-relaxed">
+                        <!-- Filled by JS -->
+                    </div>
+
+                    <!-- Sub title translation -->
+                    <p id="quiz-translation" class="text-gray-500 text-sm font-medium"></p>
+                </div>
+
+                <!-- Word Choice Blocks -->
+                <div class="space-y-4">
+                    <p class="text-xs font-bold text-center text-gray-400">👇 아래 단어 중에서 알맞은 것을 클릭하세요!</p>
+                    <div id="quiz-options-container" class="grid grid-cols-2 gap-3 max-w-md mx-auto">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+
+                <!-- Footer Message/Feedback Status (Shows Correct/Incorrect popup styled nicely) -->
+                <div id="game-feedback" class="hidden text-center font-bold text-lg p-3 rounded-xl transition duration-300">
+                    <!-- Feedback message goes here -->
+                </div>
+            </div>
+
+            <!-- 4. RESULT SCREEN -->
+            <div id="screen-result" class="hidden flex flex-col items-center justify-center text-center py-6 space-y-6">
+                <!-- Big Badge representation based on score -->
+                <div class="animate-float relative">
+                    <span id="result-badge-emoji" class="text-8xl drop-shadow-xl">🏆</span>
+                    <div class="absolute -top-2 -right-2 bg-yellow-400 text-white text-xs font-bold px-2 py-1 rounded-full shadow border border-white">Great!</div>
+                </div>
+
+                <div class="space-y-2">
+                    <h2 class="text-3xl font-extrabold text-purple-600">참 잘했어요! 🎉</h2>
+                    <p class="text-gray-600 text-sm md:text-base">우와! '허락 구하기' 문장 공부를 모두 끝마쳤어요!</p>
+                </div>
+
+                <!-- Score Board card -->
+                <div class="bg-gradient-to-r from-pink-50 to-purple-50 border-4 border-purple-200 rounded-3xl p-6 w-full max-w-sm shadow-inner space-y-4">
+                    <p class="text-sm font-bold text-purple-400 tracking-wider">나의 최종 점수</p>
+                    <div class="flex justify-center items-baseline gap-1 text-purple-800">
+                        <span id="result-score" class="text-6xl font-black">0</span>
+                        <span class="text-2xl font-bold">/</span>
+                        <span id="result-total-score" class="text-2xl font-bold">6</span>
+                    </div>
+                    
+                    <!-- Reward Rating Stars -->
+                    <div id="result-stars" class="flex justify-center gap-2 text-2xl text-yellow-400">
+                        <!-- Generated Dynamically -->
+                    </div>
+
+                    <p id="result-comment" class="text-xs md:text-sm font-bold text-gray-600 bg-white/80 py-2 px-4 rounded-xl border border-purple-100">
+                        우와, 완벽해요! 원어민처럼 멋지게 영어를 구사해 보아요.
+                    </p>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex gap-4 w-full justify-center max-w-sm pt-2">
+                    <button onclick="goLobby()" class="btn-bounce bg-gray-400 hover:bg-gray-500 text-white font-extrabold text-base py-3 px-6 rounded-2xl shadow border-b-4 border-gray-600 flex-1">
+                        🏠 홈으로
+                    </button>
+                    <button onclick="startGame()" class="btn-bounce bg-pink-400 hover:bg-pink-500 text-white font-extrabold text-base py-3 px-6 rounded-2xl shadow border-b-4 border-pink-600 flex-1">
+                        🔄 다시 도전!
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Friendly Audio Synthesis Logic (No External Assets Required) -->
+    <script>
+        // Web Audio API context for sound effects
+        let audioCtx;
+        function getAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            return audioCtx;
+        }
+
+        // Cute synth synthesizer for retro/cute sounds
+        function playSound(type) {
+            try {
+                const ctx = getAudioContext();
+                if (ctx.state === 'suspended') {
+                    ctx.resume();
+                }
+                
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                const now = ctx.currentTime;
+
+                if (type === 'click') {
+                    // Quick cute bubble pop sound
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.exponentialRampToValueAtTime(1200, now + 0.1);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    osc.start(now);
+                    osc.stop(now + 0.1);
+                } else if (type === 'correct') {
+                    // Beautiful high pitch double melody
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.setValueAtTime(0.1, now + 0.1);
+                    gain.gain.setValueAtTime(0.1, now + 0.2);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                } else if (type === 'wrong') {
+                    // Sad buzz falling tone
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.linearRampToValueAtTime(90, now + 0.3);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'complete') {
+                    // Happy fanfare
+                    const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50]; // C Major scale arpeggio
+                    notes.forEach((freq, index) => {
+                        const individualOsc = ctx.createOscillator();
+                        const individualGain = ctx.createGain();
+                        individualOsc.connect(individualGain);
+                        individualGain.connect(ctx.destination);
+                        
+                        individualOsc.type = 'triangle';
+                        individualOsc.frequency.setValueAtTime(freq, now + (index * 0.08));
+                        individualGain.gain.setValueAtTime(0.08, now + (index * 0.08));
+                        individualGain.gain.exponentialRampToValueAtTime(0.01, now + (index * 0.08) + 0.3);
+                        
+                        individualOsc.start(now + (index * 0.08));
+                        individualOsc.stop(now + (index * 0.08) + 0.3);
+                    });
+                }
+            } catch (e) {
+                console.log("Audio not supported or interaction needed.", e);
+            }
+        }
+
+        // Web Speech API for TTS voice reading
+        function playTTS(text) {
+            playSound('click');
+            if ('speechSynthesis' in window) {
+                // Cancel existing speech first
+                window.speechSynthesis.cancel();
+                
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.85; // slightly slower for elementary kids
+                
+                // Try to find a standard friendly US female voice if possible
+                const voices = window.speechSynthesis.getVoices();
+                const usVoice = voices.find(voice => voice.lang.startsWith('en') && voice.name.includes('Google'));
+                if (usVoice) {
+                    utterance.voice = usVoice;
+                }
+                
+                window.speechSynthesis.speak(utterance);
+            } else {
+                console.warn("TTS is not supported in this browser.");
+            }
+        }
+
+        // --- GAME DATABASE ---
+        const quizData = [
+            {
+                id: 1,
+                icon: "🪑",
+                hint: "의자에 예쁘게 앉고 싶어요! '여기에 앉아도 될까요?' 영어로 말해볼까요?",
+                sentenceBefore: "Can I ",
+                sentenceAfter: " here?",
+                answer: "sit",
+                options: ["sit", "touch", "eat", "fly"],
+                translation: "여기 앉아도 되나요?",
+                speechText: "Can I sit here?"
+            },
+            {
+                id: 2,
+                icon: "🟢",
+                hint: "앉아도 된다고 허락해 주고 싶어요! '응, 너는 앉아도 돼(할 수 있어).' 영어로 완성해보세요.",
+                sentenceBefore: "Yes, you ",
+                sentenceAfter: ".",
+                answer: "can",
+                options: ["can", "can't", "do", "am"],
+                translation: "응, 괜찮단다.",
+                speechText: "Yes, you can."
+            },
+            {
+                id: 3,
+                icon: "🤝",
+                hint: "친절한 허락에 고마움을 표시해요! '고마워 - 천만에(별말씀을요)!'",
+                sentenceBefore: "Thank you. - You're ",
+                sentenceAfter: ".",
+                answer: "welcome",
+                options: ["welcome", "sorry", "happy", "fine"],
+                translation: "천만에요 (별말씀을요).",
+                speechText: "Thank you. You are welcome."
+            },
+            {
+                id: 4,
+                icon: "🧸",
+                hint: "전시된 귀여운 인형을 '만져봐도 될까요?' 하고 허락을 구해봐요.",
+                sentenceBefore: "Can I ",
+                sentenceAfter: " this?",
+                answer: "touch",
+                options: ["touch", "sit", "open", "sing"],
+                translation: "이걸 만져도 되나요?",
+                speechText: "Can I touch this?"
+            },
+            {
+                id: 5,
+                icon: "🔴",
+                hint: "안전상 만지면 안 돼요! '미안하지만 넌 만질 수 없단다.'",
+                sentenceBefore: "Sorry, you ",
+                sentenceAfter: ".",
+                answer: "can't",
+                options: ["can't", "can", "don't", "not"],
+                translation: "미안하지만, 안 된단다.",
+                speechText: "Sorry, you can't."
+            },
+            {
+                id: 6,
+                icon: "🚫",
+                hint: "한 번 더 명확하게 알려줘요! '너는 이걸 만지면 안 된단다.'",
+                sentenceBefore: "You ",
+                sentenceAfter: " touch this.",
+                answer: "can't",
+                options: ["can't", "can", "must", "should"],
+                translation: "이건 만지면 안 되는 물건이란다.",
+                speechText: "You can't touch this."
+            }
+        ];
+
+        // GAME STATES
+        let currentQuizIndex = 0;
+        let score = 0;
+        let selectedWord = "";
+
+        // UI DOM Elements
+        const screenLobby = document.getElementById('screen-lobby');
+        const screenLearn = document.getElementById('screen-learn');
+        const screenGame = document.getElementById('screen-game');
+        const screenResult = document.getElementById('screen-result');
+
+        const progressBarContainer = document.getElementById('progress-bar-container');
+        const progressBarFill = document.getElementById('progress-bar-fill');
+        const progressText = document.getElementById('progress-text');
+
+        // NAVIGATION LOGIC
+        function showScreen(screen) {
+            screenLobby.classList.add('hidden');
+            screenLearn.classList.add('hidden');
+            screenGame.classList.add('hidden');
+            screenResult.classList.add('hidden');
+            progressBarContainer.classList.add('hidden');
+
+            if (screen === 'lobby') {
+                screenLobby.classList.remove('hidden');
+            } else if (screen === 'learn') {
+                screenLearn.classList.remove('hidden');
+            } else if (screen === 'game') {
+                screenGame.classList.remove('hidden');
+                progressBarContainer.classList.remove('hidden');
+            } else if (screen === 'result') {
+                screenResult.classList.remove('hidden');
+            }
+        }
+
+        function startLearning() {
+            playSound('click');
+            showScreen('learn');
+        }
+
+        function goLobby() {
+            playSound('click');
+            showScreen('lobby');
+        }
+
+        function startGame() {
+            playSound('click');
+            currentQuizIndex = 0;
+            score = 0;
+            showScreen('game');
+            loadQuiz();
+        }
+
+        // LOAD QUIZ QUESTION
+        function loadQuiz() {
+            const currentQuiz = quizData[currentQuizIndex];
+            
+            // Progress update
+            const progressPercentage = (currentQuizIndex / quizData.length) * 100;
+            progressBarFill.style.width = `${progressPercentage}%`;
+            progressText.innerText = `${currentQuizIndex + 1}/${quizData.length}`;
+
+            // Mascot Tip
+            document.getElementById('game-hint').innerText = currentQuiz.hint;
+
+            // Icon
+            document.getElementById('quiz-icon').innerText = currentQuiz.icon;
+
+            // Build blank sentence display
+            const sentenceContainer = document.getElementById('quiz-sentence-container');
+            sentenceContainer.innerHTML = `
+                <span>${currentQuiz.sentenceBefore}</span>
+                <span id="blank-placeholder" class="inline-block min-w-[80px] px-3 border-b-4 border-dashed border-pink-400 text-pink-500 font-extrabold mx-1 bg-pink-50 rounded-lg py-1 transition-all duration-200">?</span>
+                <span>${currentQuiz.sentenceAfter}</span>
+            `;
+
+            // Korean Translation
+            document.getElementById('quiz-translation').innerText = `뜻: ${currentQuiz.translation}`;
+
+            // Set up Option Blocks
+            const optionsContainer = document.getElementById('quiz-options-container');
+            optionsContainer.innerHTML = '';
+            
+            // Shuffled options to prevent memorize patterns easily
+            const shuffledOptions = [...currentQuiz.options].sort(() => Math.random() - 0.5);
+
+            shuffledOptions.forEach((option) => {
+                const btn = document.createElement('button');
+                btn.className = "btn-bounce bg-white border-3 border-purple-200 text-purple-700 font-extrabold py-3 px-4 rounded-2xl text-lg md:text-xl shadow-md hover:bg-purple-50 hover:border-purple-300 transition duration-150 active:scale-95";
+                btn.style.borderWidth = '3px';
+                btn.innerText = option;
+                btn.onclick = () => selectOption(option, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            // Play voice instruction automatically
+            setTimeout(() => {
+                playTTS(currentQuiz.speechText);
+            }, 600);
+        }
+
+        function playQuizSentence() {
+            const currentQuiz = quizData[currentQuizIndex];
+            playTTS(currentQuiz.speechText);
+        }
+
+        // HANDLING USER SELECT
+        function selectOption(word, buttonElement) {
+            const currentQuiz = quizData[currentQuizIndex];
+            
+            // Fill inside the blank visually
+            const placeholder = document.getElementById('blank-placeholder');
+            placeholder.innerText = word;
+            placeholder.classList.remove('text-pink-500', 'bg-pink-50', 'border-pink-400');
+            placeholder.classList.add('text-purple-600', 'bg-purple-100', 'border-purple-500');
+
+            // Sound Pop
+            playSound('click');
+
+            // Quick auto check
+            setTimeout(() => {
+                checkAnswer(word, buttonElement);
+            }, 300);
+        }
+
+        // ANSWER VERIFICATION
+        function checkAnswer(word, buttonElement) {
+            const currentQuiz = quizData[currentQuizIndex];
+            const placeholder = document.getElementById('blank-placeholder');
+
+            if (word === currentQuiz.answer) {
+                // Correct!
+                score++;
+                playSound('correct');
+                
+                // Style placeholder as Green success
+                placeholder.classList.remove('bg-purple-100', 'border-purple-500', 'text-purple-600');
+                placeholder.classList.add('bg-emerald-100', 'border-emerald-500', 'text-emerald-600', 'pop-success');
+
+                // Correct Voice
+                playTTS(currentQuiz.speechText);
+
+                // Flash Green effect on Container briefly
+                const originalBg = buttonElement.className;
+                buttonElement.className = buttonElement.className.replace('bg-white', 'bg-emerald-400').replace('text-purple-700', 'text-white');
+
+                // Celebrate falling confetti for correct answers
+                spawnConfetti(20);
+
+                setTimeout(() => {
+                    nextQuiz();
+                }, 1800);
+            } else {
+                // Incorrect!
+                playSound('wrong');
+                
+                // Style placeholder as Red danger
+                placeholder.classList.remove('bg-purple-100', 'border-purple-500', 'text-purple-600');
+                placeholder.classList.add('bg-rose-100', 'border-rose-500', 'text-rose-600', 'animate-shake');
+
+                buttonElement.classList.add('animate-shake');
+                buttonElement.className = buttonElement.className.replace('bg-white', 'bg-rose-400').replace('text-purple-700', 'text-white');
+
+                // Let kids re-try the same question
+                setTimeout(() => {
+                    placeholder.innerText = "?";
+                    placeholder.classList.remove('bg-rose-100', 'border-rose-500', 'text-rose-600', 'animate-shake');
+                    placeholder.classList.add('bg-pink-50', 'border-pink-400', 'text-pink-500');
+                    
+                    buttonElement.className = buttonElement.className.replace('bg-rose-400', 'bg-white').replace('text-white', 'text-purple-700');
+                    buttonElement.classList.remove('animate-shake');
+                }, 1400);
+            }
+        }
+
+        // MOVE TO NEXT OR FINISH
+        function nextQuiz() {
+            currentQuizIndex++;
+            if (currentQuizIndex < quizData.length) {
+                loadQuiz();
+            } else {
+                showResult();
+            }
+        }
+
+        // RESULT DISPLAY LOGIC
+        function showResult() {
+            playSound('complete');
+            showScreen('result');
+
+            // Force full progress bar load
+            progressBarFill.style.width = `100%`;
+            progressText.innerText = `6/6`;
+
+            // Display values
+            document.getElementById('result-score').innerText = score;
+            document.getElementById('result-total-score').innerText = quizData.length;
+
+            // Generate Star rating decoration
+            const starsContainer = document.getElementById('result-stars');
+            starsContainer.innerHTML = '';
+            
+            // Calculate star rating (Max 3 stars)
+            let starCount = 1;
+            let badge = '🥉';
+            let comment = "좋은 시도예요! 조금만 더 연습해보면 완벽해질 수 있어요.";
+
+            if (score === 6) {
+                starCount = 3;
+                badge = '🏆';
+                comment = "정말 대단해요! 완벽하게 모든 문장을 마스터했어요. 최고예요! ⭐";
+            } else if (score >= 4) {
+                starCount = 2;
+                badge = '🥈';
+                comment = "참 잘했어요! 거의 모든 문제를 맞췄어요. 실력이 훌륭해요! 👍";
+            }
+
+            document.getElementById('result-badge-emoji').innerText = badge;
+            document.getElementById('result-comment').innerText = comment;
+
+            for (let i = 0; i < 3; i++) {
+                const star = document.createElement('i');
+                if (i < starCount) {
+                    star.className = "fas fa-star text-3xl md:text-4xl text-yellow-400 drop-shadow animate-bounce";
+                    star.style.animationDelay = `${i * 0.15}s`;
+                } else {
+                    star.className = "far fa-star text-3xl md:text-4xl text-gray-300";
+                }
+                starsContainer.appendChild(star);
+            }
+
+            // Burst lots of confetti for the ultimate winner
+            spawnConfetti(70);
+        }
+
+        // VISUAL EFFECTS: CONFETTI GENERATOR
+        function spawnConfetti(count) {
+            const container = document.getElementById('confetti-container');
+            const colors = ['#f472b6', '#fbbf24', '#34d399', '#60a5fa', '#c084fc', '#f43f5e'];
+
+            for (let i = 0; i < count; i++) {
+                const conf = document.createElement('div');
+                conf.className = 'confetti';
+                
+                // Random characteristics
+                const left = Math.random() * 100; // Left position %
+                const size = Math.random() * 8 + 8; // width/height px
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                const delay = Math.random() * 0.5; // animation delay s
+                const duration = Math.random() * 2 + 1.5; // speed of falling s
+
+                conf.style.left = `${left}%`;
+                conf.style.top = `-20px`;
+                conf.style.width = `${size}px`;
+                conf.style.height = `${size}px`;
+                conf.style.backgroundColor = color;
+                conf.style.animationDelay = `${delay}s`;
+                conf.style.animationDuration = `${duration}s`;
+                
+                // random rotation start
+                conf.style.transform = `rotate(${Math.random() * 360}deg)`;
+
+                container.appendChild(conf);
+
+                // Auto clean up after animation ends
+                setTimeout(() => {
+                    conf.remove();
+                }, (delay + duration) * 1000);
+            }
+        }
+    </script>
+</body>
+</html>

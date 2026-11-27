@@ -1,0 +1,8 @@
+const variants=[['시그니처 퍼플','보라색 무대 · 부드러운 대비','#5543b9','레퍼런스와 가장 가까운 방향. 익숙한 왼쪽 목차와 보라색 중심 화면.'],['선샤인 스튜디오','노랑의 에너지 · 상단 목차','#ffe052','노랑을 넓게 사용한 밝은 연수 화면. 상단 목차로 가로 공간을 넓혔습니다.'],['에디토리얼 화이트','정돈된 여백 · 선명한 타이포','#dfdcec','장식을 줄이고 글씨와 여백을 강조. 긴 강의에서도 차분하게 읽힙니다.'],['코랄 워크숍','코랄과 보라 · 넓은 분할 화면','#ff795f','따뜻한 코랄과 보라의 대비. 활동을 시작하는 버튼에 시선이 모입니다.'],['네이비 클래스','짙은 목차 · 밝은 강의 화면','#202a46','목차는 짙게, 내용은 밝게. 강의 자료와 도구의 경계를 또렷하게 나눕니다.']];
+let choice=1,chapter=0,mobile=false;
+const $=s=>document.querySelector(s);
+function draw(){ $('#choices').innerHTML=variants.map((v,i)=>'<button data-choice="'+(i+1)+'" aria-pressed="'+(choice===i+1)+'"><span class="swatch" style="background:'+v[2]+'"></span><span><b>'+(i+1)+'. '+v[0]+'</b><small>'+v[1]+'</small></span></button>').join('');$('#note').textContent=variants[choice-1][3];$('#selected').textContent=choice+'번 '+variants[choice-1][0];$('#full').href='sample-'+choice+'.html#'+chapter;$('#preview').title='디자인 시안 '+choice+'번 미리보기';document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',+b.dataset.page===chapter));}
+function navigate(){ $('#preview').src='sample-'+choice+'.html#'+chapter;draw();}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.choice){choice=+b.dataset.choice;navigate()}if(b.dataset.page){chapter=+b.dataset.page;navigate()}if(b.id==='mobile'){mobile=!mobile;$('#frame-wrap').classList.toggle('mobile',mobile);b.textContent=mobile?'데스크톱 폭으로 보기':'모바일 폭으로 보기';}});
+$('#preview').addEventListener('load',()=>{try{const win=$('#preview').contentWindow;const sync=()=>{const n=Number(win.location.hash.slice(1));if(Number.isInteger(n)&&n>=0&&n<6){chapter=n;draw()}};win.addEventListener('hashchange',sync);sync();}catch{}});
+draw();

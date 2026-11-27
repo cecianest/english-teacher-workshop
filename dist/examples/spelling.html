@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>째깍째깍! 영어 폭탄 해체 작전</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: 디지털 느낌의 Share Tech Mono 및 가구체, 나눔고딕 -->
+    <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Nanum+Gothic:wght@400;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nanum Gothic', sans-serif;
+            background: linear-gradient(135deg, #1e1e2f 0%, #0f0f16 100%);
+            -webkit-tap-highlight-color: transparent;
+        }
+        .title-font {
+            font-family: 'Gaegu', cursive;
+        }
+        .digital-font {
+            font-family: 'Share Tech Mono', monospace;
+        }
+        .bounce-btn {
+            transition: transform 0.1s ease, background-color 0.2s ease;
+        }
+        .bounce-btn:active {
+            transform: scale(0.95);
+        }
+        
+        /* 폭탄 도화선 스파크 반짝임 */
+        @keyframes spark {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.3); opacity: 0.7; filter: drop-shadow(0 0 8px #f59e0b); }
+        }
+        .spark-glow {
+            animation: spark 0.2s infinite;
+        }
+
+        /* 오답 시 빨간색 플래시 및 흔들림 효과 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .wrong-shake {
+            animation: shake 0.4s ease-in-out;
+            border-color: #f87171 !important;
+            background-color: #fef2f2 !important;
+        }
+        
+        /* 알림창 등장 애니메이션 */
+        @keyframes popUp {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .pop-up-animation {
+            animation: popUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen w-full flex items-center justify-center p-3 sm:p-6 md:p-8 text-slate-100">
+
+    <!-- [신규 추가] 시작 대기 화면 오버레이 (스타트 버튼) -->
+    <div id="start-overlay" class="fixed inset-0 bg-gradient-to-br from-slate-950 to-slate-900 z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 rounded-3xl shadow-2xl border-4 border-amber-500 p-6 sm:p-8 text-center w-full max-w-md pop-up-animation flex flex-col items-center">
+            <span class="text-6xl mb-4 animate-bounce">💣</span>
+            <h2 class="title-font text-4xl sm:text-5xl font-bold text-yellow-400 mb-2">폭탄 해체 작전!</h2>
+            <p class="text-slate-300 text-xs sm:text-sm mb-6 leading-relaxed">
+                문제마다 주어지는 제한 시간은 단 <strong class="text-red-400 font-bold">15초</strong>!<br>
+                힌트를 보고 알파벳을 순서대로 빠르게 채워 넣으세요.<br>
+                틀리면 즉시 리셋되지만 타이머는 멈추지 않습니다!<br><br>
+                준비가 되었다면 아래 해체 시작 버튼을 누르세요.
+            </p>
+            <button id="btn-start-game" class="bounce-btn w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-lg sm:text-xl py-4 rounded-2xl shadow-lg transition-all">
+                폭탄 해체 시작하기 ⚡
+            </button>
+        </div>
+    </div>
+
+    <!-- 메인 컨테이너 -->
+    <div class="w-full max-w-2xl bg-slate-900 rounded-3xl shadow-2xl border-4 border-amber-500 overflow-hidden relative flex flex-col justify-between">
+        
+        <!-- 상단 헤더 영역 -->
+        <div class="bg-gradient-to-r from-amber-600 to-red-600 p-4 sm:p-6 text-center relative border-b-4 border-amber-500">
+            <h1 class="title-font text-3xl sm:text-4xl md:text-5xl font-bold text-yellow-100 mb-1">💣 폭탄 해체! 스펠링 어택</h1>
+            <p class="text-amber-100 text-xs sm:text-sm font-semibold">30초 안에 단어를 완성해 폭탄을 멈추세요!</p>
+            
+            <!-- 점수 및 진행률 정보 -->
+            <div class="flex justify-between items-center mt-4 bg-black/40 rounded-2xl px-4 py-2 gap-2 text-xs sm:text-sm font-bold text-yellow-300">
+                <span id="progress-text" class="flex-shrink-0">STAGE 0/10</span>
+                <span id="score-text" class="bg-amber-500 text-slate-950 px-3 py-1 rounded-full flex-shrink-0">Score: 0점</span>
+            </div>
+
+            <!-- 프로그레스 진행률 바 -->
+            <div class="w-full bg-amber-950/50 h-2.5 sm:h-3 rounded-full mt-3 overflow-hidden">
+                <div id="progress-bar" class="bg-amber-400 h-full w-0 transition-all duration-300"></div>
+            </div>
+        </div>
+
+        <!-- 게임 본문 영역 -->
+        <div class="p-4 sm:p-6 space-y-4 sm:space-y-6">
+            
+            <!-- 타이머 및 폭탄 그래픽 -->
+            <div class="grid grid-cols-2 gap-4 items-center bg-slate-950 rounded-2xl p-4 border border-slate-800 shadow-inner">
+                
+                <!-- 30.0초 비주얼 디지털 타이머 (시간제한 30초 반영) -->
+                <div class="text-center flex flex-col items-center justify-center border-r border-slate-800 py-1">
+                    <span class="text-[10px] sm:text-xs font-bold text-red-500 tracking-wider uppercase">남은 시간 (TIME)</span>
+                    <div id="digital-timer" class="digital-font text-4xl sm:text-5xl font-extrabold text-red-500 tracking-wider my-1 animate-pulse">30.0</div>
+                    
+                    <!-- 실시간 타이머 바 -->
+                    <div class="w-4/5 bg-red-950 h-2.5 rounded-full overflow-hidden mt-1">
+                        <div id="timer-bar" class="bg-red-500 h-full w-full transition-all duration-100 ease-linear"></div>
+                    </div>
+                </div>
+
+                <!-- 폭탄 SVG 일러스트 -->
+                <div class="flex items-center justify-center">
+                    <div class="relative w-20 h-20 sm:w-24 sm:h-24">
+                        <!-- 타들어가는 도화선 스파크 -->
+                        <div id="spark" class="spark-glow absolute -top-1 -right-1 w-6 h-6 text-amber-400">
+                            <svg fill="currentColor" viewBox="0 0 20 20"><path d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z"></path></svg>
+                        </div>
+                        <!-- 폭탄 몸체 SVG -->
+                        <svg class="w-full h-full text-slate-800" viewBox="0 0 64 64" fill="currentColor">
+                            <!-- 도화선 곡선 -->
+                            <path d="M38,18 C43,12 45,10 49,8" stroke="#d97706" stroke-width="3" stroke-linecap="round" fill="none"/>
+                            <!-- 폭탄 캡 -->
+                            <rect x="26" y="16" width="12" height="6" rx="2" fill="#475569"/>
+                            <!-- 메인 원형 몸통 -->
+                            <circle cx="32" cy="38" r="22" fill="#0f172a" stroke="#475569" stroke-width="3"/>
+                            <!-- 귀여운 화난 눈빛 -->
+                            <path d="M22,32 L28,35 M42,32 L36,35" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>
+                            <circle cx="24" cy="38" r="2.5" fill="#ef4444"/>
+                            <circle cx="40" cy="38" r="2.5" fill="#ef4444"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 1. 한글 뜻 힌트 박스 -->
+            <div class="text-center bg-slate-950 rounded-2xl p-3 sm:p-4 border border-slate-800 shadow-inner">
+                <span class="text-[10px] sm:text-xs font-bold text-amber-500 uppercase tracking-widest block mb-0.5">폭탄 암호 해독 힌트(Hint)</span>
+                <p id="korean-hint" class="text-lg sm:text-xl md:text-2xl font-extrabold text-yellow-100 leading-snug">
+                    로딩 중...
+                </p>
+            </div>
+
+            <!-- 2. 스펠링 정답 입력 칸 -->
+            <div class="flex justify-center items-center gap-1.5 sm:gap-2.5 py-2 overflow-x-auto" id="word-slots">
+                <!-- 입력 박스들 렌더링 -->
+            </div>
+
+            <!-- 3. 가상 키보드 영역 -->
+            <div class="space-y-1.5 sm:space-y-2 pt-1" id="keyboard-container">
+                <!-- QWERTY 배열 생성 영역 -->
+            </div>
+        </div>
+
+        <!-- [해체 성공 / 대폭발 정오답 오버레이] -->
+        <div id="feedback-overlay" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4">
+            <div id="feedback-toast" class="bg-slate-900 border-4 p-6 sm:p-8 rounded-3xl shadow-2xl text-center w-full max-w-sm pop-up-animation flex flex-col items-center">
+                <div id="feedback-icon" class="text-5xl sm:text-6xl mb-2">⚡</div>
+                <h3 id="feedback-title" class="text-2xl sm:text-3xl font-extrabold mb-1">해체 완료!</h3>
+                <p id="feedback-sub" class="text-xs sm:text-sm text-slate-400 mb-5 leading-relaxed">상세 내용</p>
+                <button id="btn-feedback-next" class="bounce-btn w-full text-slate-950 font-black py-3 sm:py-3.5 rounded-xl text-sm sm:text-base transition-all shadow-md">다음 구역으로 이동</button>
+            </div>
+        </div>
+
+        <!-- [최종 결과 리포트 오버레이] -->
+        <div id="result-overlay" class="hidden fixed inset-0 bg-gradient-to-br from-slate-950 to-slate-900 z-50 flex items-center justify-center p-4 overflow-y-auto">
+            <div class="bg-slate-900 rounded-3xl shadow-2xl border-4 border-amber-500 p-6 sm:p-8 text-center w-full max-w-md pop-up-animation my-auto flex flex-col items-center">
+                <span class="text-5xl sm:text-6xl mb-3">🎖️</span>
+                <h2 class="title-font text-4xl sm:text-5xl font-bold text-yellow-400 mb-1">작전 종료!</h2>
+                <p class="text-slate-400 text-xs sm:text-sm mb-6">스펠링 타임어택 폭탄 제거 작전을 마쳤습니다!</p>
+                
+                <!-- 결과 점수 분석 요약 카드 -->
+                <div class="bg-black/40 rounded-2xl p-4 sm:p-5 border-2 border-slate-800 w-full mb-6 space-y-2">
+                    <p class="text-xs text-amber-500 font-bold uppercase tracking-wider">최종 작전 보고서</p>
+                    <div class="flex justify-between text-base sm:text-lg font-extrabold text-slate-300">
+                        <span>해체한 폭탄 수</span>
+                        <span id="final-correct" class="text-yellow-100">10 / 10 개</span>
+                    </div>
+                    <div class="flex justify-between text-base sm:text-lg font-extrabold text-slate-300">
+                        <span>획득 점수</span>
+                        <span id="final-score" class="text-amber-500">0점</span>
+                    </div>
+                </div>
+
+                <button id="btn-restart" class="bounce-btn w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-lg sm:text-xl py-3.5 sm:py-4 rounded-2xl shadow-lg transition-all">
+                    새 작전 시작하기! 🔄
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 스크립트 제어 영역 -->
+    <script>
+        // 초등 5-6학년 과거형 및 핵심 철자 암기 대상 영단어 데이터셋 (12문항)
+        const questionData = [
+            { word: "WENT", hint: "갔다 (go의 과거형)" },
+            { word: "PLAYED", hint: "놀았다, 경기했다 (play의 과거형)" },
+            { word: "SUNDAY", hint: "일요일 (요일 단어)" },
+            { word: "DOCTOR", hint: "의사 (직업 관련 핵심 단어)" },
+            { word: "WASHED", hint: "씻었다 (wash의 과거형)" },
+            { word: "JANUARY", hint: "1월 (월 관련 필수 표현)" },
+            { word: "PILOT", hint: "조종사 (직업 관련 단어)" },
+            { word: "SUMMER", hint: "여름 (네 계절 중 하나)" },
+            { word: "STUDIED", hint: "공부했다 (study의 과거형)" },
+            { word: "SCIENCE", hint: "과학 (학교 수업 교과목)" },
+            { word: "WEATHER", hint: "날씨 (실생활 핵심 어휘)" },
+            { word: "LIBRARY", hint: "도서관 (학교 시설 및 장소)" }
+        ];
+
+        const TIME_LIMIT = 30.0; // [변경 사항] 문제당 시간제한 30초로 설정
+        const TOTAL_QUESTIONS = 10; // 라운드 수
+
+        let questions = [];
+        let currentIdx = 0;
+        let score = 0;
+        let correctCount = 0; // 실제로 폭탄을 해체하는 데 성공한 문제 수
+        
+        let currentWord = "";
+        let currentHint = "";
+        let currentInput = ""; // 현재 학생들이 입력 중인 문자열
+        
+        let timeLeft = TIME_LIMIT;
+        let timerInterval = null;
+        let isCurrentQuestionSolved = false;
+
+        // QWERTY 키보드 자판 레이아웃
+        const keyboardRows = [
+            ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
+            ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
+            ["Z", "X", "C", "V", "B", "N", "M", "⌫"] // ⌫ 백스페이스 배치
+        ];
+
+        // DOM Element 캐싱
+        const progressText = document.getElementById("progress-text");
+        const scoreText = document.getElementById("score-text");
+        const progressBar = document.getElementById("progress-bar");
+        const koreanHint = document.getElementById("korean-hint");
+        const wordSlots = document.getElementById("word-slots");
+        const keyboardContainer = document.getElementById("keyboard-container");
+        
+        const digitalTimer = document.getElementById("digital-timer");
+        const timerBar = document.getElementById("timer-bar");
+        const spark = document.getElementById("spark");
+
+        const startOverlay = document.getElementById("start-overlay");
+        const btnStartGame = document.getElementById("btn-start-game");
+
+        const feedbackOverlay = document.getElementById("feedback-overlay");
+        const feedbackToast = document.getElementById("feedback-toast");
+        const feedbackIcon = document.getElementById("feedback-icon");
+        const feedbackTitle = document.getElementById("feedback-title");
+        const feedbackSub = document.getElementById("feedback-sub");
+        const btnFeedbackNext = document.getElementById("btn-feedback-next");
+
+        const resultOverlay = document.getElementById("result-overlay");
+        const finalCorrect = document.getElementById("final-correct");
+        const finalScore = document.getElementById("final-score");
+        const btnRestart = document.getElementById("btn-restart");
+
+        // [신규 기능] 시작 오버레이 내 "폭탄 해체 시작하기" 버튼 이벤트 리스너 결합
+        btnStartGame.addEventListener("click", () => {
+            startOverlay.classList.add("hidden"); // 시작 대기막 제거
+            startGame(); // 게임 실행 진입
+        });
+
+        // 게임 작전 환경 설정 및 세팅 리셋
+        function startGame() {
+            questions = [...questionData].sort(() => Math.random() - 0.5).slice(0, TOTAL_QUESTIONS);
+            currentIdx = 0;
+            score = 0;
+            correctCount = 0;
+            resultOverlay.classList.add("hidden");
+            hideFeedback();
+            loadQuestion();
+        }
+
+        // 라운드 로딩 및 타이머 점화
+        function loadQuestion() {
+            hideFeedback();
+            isCurrentQuestionSolved = false;
+            currentInput = ""; 
+
+            const currentQ = questions[currentIdx];
+            currentWord = currentQ.word.toUpperCase();
+            currentHint = currentQ.hint;
+
+            // 현황 정보판 갱신
+            progressText.innerText = `STAGE ${currentIdx + 1} / ${questions.length}`;
+            scoreText.innerText = `Score: ${score}점`;
+            
+            const progressPercent = (currentIdx / questions.length) * 100;
+            progressBar.style.width = `${progressPercent}%`;
+
+            koreanHint.innerText = currentHint;
+
+            // 스펠링 빈칸 및 키보드 자판 그리기
+            renderSpellingSlots();
+            renderKeyboard();
+
+            // 타이머 초기화 및 재생
+            startTimer();
+        }
+
+        // 타이머 동작 메커니즘
+        function startTimer() {
+            clearInterval(timerInterval);
+            timeLeft = TIME_LIMIT;
+            updateTimerUI();
+
+            timerInterval = setInterval(() => {
+                if (isCurrentQuestionSolved) {
+                    clearInterval(timerInterval);
+                    return;
+                }
+
+                timeLeft -= 0.1;
+                if (timeLeft <= 0) {
+                    timeLeft = 0;
+                    clearInterval(timerInterval);
+                    triggerExplosion(); // 시간 다 됨 -> 대폭발 엔딩
+                }
+                updateTimerUI();
+            }, 100);
+        }
+
+        // 타이머 시각 정보 갱신
+        function updateTimerUI() {
+            digitalTimer.innerText = timeLeft.toFixed(1);
+            
+            const percentage = (timeLeft / TIME_LIMIT) * 100;
+            timerBar.style.width = `${percentage}%`;
+
+            if (timeLeft < 4.0) { // [조정] 30초 확장에 상응하여 촉박한 시간 알림을 4초 미만으로 설정
+                digitalTimer.className = "digital-font text-4xl sm:text-5xl font-extrabold text-red-600 tracking-wider my-1 animate-ping";
+                timerBar.className = "bg-red-600 h-full w-full transition-all duration-100 ease-linear";
+                spark.className = "spark-glow absolute -top-1 -right-1 w-8 h-8 text-red-500";
+            } else {
+                digitalTimer.className = "digital-font text-4xl sm:text-5xl font-extrabold text-yellow-500 tracking-wider my-1";
+                timerBar.className = "bg-yellow-500 h-full w-full transition-all duration-100 ease-linear";
+                spark.className = "spark-glow absolute -top-1 -right-1 w-6 h-6 text-amber-400";
+            }
+        }
+
+        // 스펠링 입력 박스 상태 그리기
+        function renderSpellingSlots(isShaking = false) {
+            wordSlots.innerHTML = "";
+            const shakeClass = isShaking ? "wrong-shake" : "";
+
+            for (let i = 0; i < currentWord.length; i++) {
+                const slot = document.createElement("div");
+                
+                if (i < currentInput.length) {
+                    slot.className = `w-8 h-10 sm:w-11 sm:h-14 bg-slate-800 border-b-4 border-amber-500 rounded-t-xl text-center flex items-center justify-center font-extrabold text-xl sm:text-2xl text-yellow-100 pop-up-animation ${shakeClass}`;
+                    slot.innerText = currentInput[i];
+                } else if (i === currentInput.length && !isCurrentQuestionSolved) {
+                    slot.className = `w-8 h-10 sm:w-11 sm:h-14 bg-slate-900 border-2 border-dashed border-amber-500 border-b-4 rounded-t-xl text-center flex items-center justify-center font-extrabold text-xl sm:text-2xl text-amber-500 animate-pulse ${shakeClass}`;
+                    slot.innerText = "_";
+                } else {
+                    slot.className = `w-8 h-10 sm:w-11 sm:h-14 bg-slate-950 border-b-4 border-slate-800 rounded-t-xl text-center flex items-center justify-center font-extrabold text-xl sm:text-2xl text-slate-700 ${shakeClass}`;
+                    slot.innerText = "";
+                }
+                wordSlots.appendChild(slot);
+            }
+        }
+
+        // QWERTY 가상 키보드 자판 그리기
+        function renderKeyboard() {
+            keyboardContainer.innerHTML = "";
+            
+            keyboardRows.forEach(row => {
+                const rowDiv = document.createElement("div");
+                rowDiv.className = "flex justify-center gap-1 sm:gap-1.5 w-full";
+                
+                row.forEach(letter => {
+                    const btn = document.createElement("button");
+                    btn.innerText = letter;
+                    
+                    if (letter === "⌫") {
+                        btn.className = "bounce-btn font-extrabold text-xs sm:text-sm py-2.5 sm:py-3.5 rounded-xl shadow-md transition-all focus:outline-none flex-1 max-w-[50px] sm:max-w-[60px] bg-red-900/50 border-2 border-red-700 text-red-200 active:scale-95";
+                        btn.addEventListener("click", handleBackspace);
+                    } else {
+                        btn.className = "bounce-btn font-extrabold text-xs sm:text-sm md:text-base py-2.5 sm:py-3.5 rounded-xl shadow-md transition-all focus:outline-none flex-1 max-w-[40px] sm:max-w-[48px] bg-slate-800 border-2 border-slate-700 hover:border-slate-600 text-slate-100 active:scale-95";
+                        btn.addEventListener("click", () => handleLetterInput(letter));
+                    }
+                    rowDiv.appendChild(btn);
+                });
+                
+                keyboardContainer.appendChild(rowDiv);
+            });
+        }
+
+        // 알파벳 버튼 입력 수신 핸들러
+        function handleLetterInput(letter) {
+            if (isCurrentQuestionSolved || timeLeft <= 0) return;
+
+            if (currentInput.length < currentWord.length) {
+                currentInput += letter;
+                renderSpellingSlots();
+
+                if (currentInput.length === currentWord.length) {
+                    verifySpelling();
+                }
+            }
+        }
+
+        // 글자 지우기 백스페이스 동작 수신 핸들러
+        function handleBackspace() {
+            if (isCurrentQuestionSolved || timeLeft <= 0) return;
+
+            if (currentInput.length > 0) {
+                currentInput = currentInput.slice(0, -1);
+                renderSpellingSlots();
+            }
+        }
+
+        // 전체 단어가 완성되는 타이밍에 딱 한 번만 정답 여부 체크
+        function verifySpelling() {
+            const isCorrect = currentInput === currentWord;
+
+            if (isCorrect) {
+                clearInterval(timerInterval);
+                isCurrentQuestionSolved = true;
+                correctCount++;
+
+                const pointsEarned = Math.ceil(timeLeft * 10);
+                score += pointsEarned;
+                scoreText.innerText = `Score: ${score}점`;
+
+                showFeedback(true, pointsEarned);
+            } else {
+                triggerWrongFeedback();
+            }
+        }
+
+        // 틀렸을 때 입력창 흔들림 및 붉은색 플래시 리셋 모션
+        function triggerWrongFeedback() {
+            renderSpellingSlots(true);
+            
+            currentInput = "";
+            setTimeout(() => {
+                renderSpellingSlots(false);
+            }, 400);
+        }
+
+        // 30초 타임오버 시 대폭발 트리거
+        function triggerExplosion() {
+            isCurrentQuestionSolved = true;
+            clearInterval(timerInterval);
+            showFeedback(false, currentWord);
+        }
+
+        // 실시간 피드백 팝업창 렌더링 제어
+        function showFeedback(isCorrect, extraInfo) {
+            feedbackOverlay.classList.remove("hidden");
+            
+            if (isCorrect) {
+                feedbackToast.className = "bg-slate-900 border-4 border-green-500 p-5 sm:p-7 rounded-3xl shadow-2xl text-center w-full max-w-xs sm:max-w-sm pop-up-animation flex flex-col items-center";
+                feedbackIcon.innerText = "⚡";
+                feedbackTitle.innerText = "폭탄 해체 성공!";
+                feedbackTitle.className = "text-2xl sm:text-3xl font-extrabold text-green-500 mb-1";
+                feedbackSub.innerHTML = `암호를 해독해 안전핀을 뽑았습니다!<br><span class="text-amber-500 font-bold">+${extraInfo}점 보너스 포인트 획득!</span>`;
+                btnFeedbackNext.innerText = "다음 작전지로 이동 ➡️";
+                btnFeedbackNext.className = "bounce-btn w-full bg-green-500 hover:bg-green-600 text-slate-950 font-black py-3 rounded-xl transition-all shadow-sm";
+            } else {
+                feedbackToast.className = "bg-slate-900 border-4 border-red-500 p-5 sm:p-7 rounded-3xl shadow-2xl text-center w-full max-w-xs sm:max-w-sm pop-up-animation flex flex-col items-center";
+                feedbackIcon.innerText = "💥";
+                feedbackTitle.innerText = "콰쾅! 폭탄이 터졌어요!";
+                feedbackTitle.className = "text-2xl sm:text-3xl font-extrabold text-red-500 mb-1";
+                feedbackSub.innerHTML = `제한시간이 초과되어 폭발했습니다!<br>정답 암호 단어:<br><strong class="text-yellow-400 text-xl sm:text-2xl font-black block mt-1 tracking-wider">${extraInfo}</strong>`;
+                btnFeedbackNext.innerText = "구역 대피 후 다음 구역으로";
+                btnFeedbackNext.className = "bounce-btn w-full bg-red-500 hover:bg-red-600 text-white font-bold py-3 rounded-xl transition-all shadow-sm";
+            }
+        }
+
+        function hideFeedback() {
+            feedbackOverlay.classList.add("hidden");
+        }
+
+        // 피드백 오버레이 속 확인 버튼 클릭 시 흐름
+        function handleFeedbackAction() {
+            hideFeedback();
+            currentIdx++;
+            
+            if (currentIdx < questions.length) {
+                loadQuestion();
+            } else {
+                showFinalResult();
+            }
+        }
+
+        // 최종 종합 성적 카드 오픈
+        function showFinalResult() {
+            resultOverlay.classList.remove("hidden");
+            finalCorrect.innerText = `${correctCount} / ${questions.length} 개 해체`;
+            finalScore.innerText = `${score}점`;
+        }
+
+        // PC 실물 키보드 입력 대응
+        window.addEventListener("keydown", (e) => {
+            // 정정/오답 팝업창이 떠 있을 때 엔터키를 누르면 빠르게 다음 라운드로
+            if (!feedbackOverlay.classList.contains("hidden")) {
+                if (e.key === "Enter") {
+                    handleFeedbackAction();
+                }
+                return;
+            }
+            // 시작 오버레이가 아직 활성화 상태라면 시작키로 엔터를 바인딩
+            if (!startOverlay.classList.contains("hidden")) {
+                if (e.key === "Enter") {
+                    startOverlay.classList.add("hidden");
+                    startGame();
+                }
+                return;
+            }
+            if (resultOverlay.classList.contains("hidden")) {
+                const key = e.key.toUpperCase();
+                if (key === "BACKSPACE") {
+                    handleBackspace();
+                } else if (key.length === 1 && key >= "A" && key <= "Z") {
+                    handleLetterInput(key);
+                }
+            }
+        });
+
+        // 이벤트 결합 리스너 등록
+        btnFeedbackNext.addEventListener("click", handleFeedbackAction);
+        btnRestart.addEventListener("click", startGame);
+    </script>
+</body>
+</html>

@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>반응형 말랑말랑 영어 문장 맞추기!</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: 귀여운 가구체 및 나눔고딕 추가 -->
+    <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nanum Gothic', sans-serif;
+            background: linear-gradient(135deg, #fef9e7 0%, #ebf5fb 100%);
+            -webkit-tap-highlight-color: transparent;
+        }
+        .title-font {
+            font-family: 'Gaegu', cursive;
+        }
+        /* 터치 반응 속도 및 애니메이션 */
+        .bounce-btn {
+            transition: transform 0.1s ease, background-color 0.2s ease;
+        }
+        .bounce-btn:active {
+            transform: scale(0.95);
+        }
+        .word-card {
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .word-card:hover {
+            transform: translateY(-2px);
+        }
+        /* 별가루 및 정오답 피드백 팝업 애니메이션 */
+        @keyframes popUp {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .pop-up-animation {
+            animation: popUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen w-full flex items-center justify-center p-3 sm:p-6 md:p-8">
+
+    <!-- 메인 컨테이너 (모바일 가변폭 대응) -->
+    <div class="w-full max-w-2xl bg-white rounded-3xl shadow-xl border-4 border-yellow-300 overflow-hidden relative flex flex-col justify-between">
+        
+        <!-- 상단 헤더 영역 (다양한 스크린에 맞춰 패딩과 텍스트 크기 가변) -->
+        <div class="bg-gradient-to-r from-yellow-300 to-amber-300 p-4 sm:p-6 text-center relative">
+            <h1 class="title-font text-3xl sm:text-4xl md:text-5xl font-bold text-amber-900 mb-1">🧩 뒤죽박죽 영어 문장 맞추기!</h1>
+            <p class="text-amber-800 text-xs sm:text-sm font-semibold">순서대로 단어를 눌러 문장을 완성해요! 기회는 문제당 3번!</p>
+            
+            <!-- 점수 및 기회, 진행률 안내 (가로배열 ➡️ 모바일에서 깔끔하게 정렬되도록 반응형 flex 적용) -->
+            <div class="flex flex-wrap justify-between items-center mt-4 bg-white/70 rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 gap-2 text-xs sm:text-sm font-bold text-amber-900">
+                <span id="progress-text" class="flex-shrink-0">문제 0/10</span>
+                <div class="flex items-center gap-1 bg-amber-100 px-3 py-1 rounded-full text-amber-800 text-xs sm:text-sm">
+                    <span>남은 기회:</span>
+                    <span id="chance-stars" class="tracking-widest">⭐⭐⭐</span>
+                </div>
+                <span id="score-text" class="bg-amber-500 text-white px-3 py-1 rounded-full flex-shrink-0">Score: 0점</span>
+            </div>
+            
+            <!-- 프로그레스 진행률 바 -->
+            <div class="w-full bg-amber-100 h-2.5 sm:h-3 rounded-full mt-3 overflow-hidden">
+                <div id="progress-bar" class="bg-green-400 h-full w-0 transition-all duration-300"></div>
+            </div>
+        </div>
+
+        <!-- 게임 플레이 본문 콘텐츠 영역 -->
+        <div class="p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-6">
+            
+            <!-- 1. 한글 뜻 힌트 박스 -->
+            <div class="text-center bg-amber-50 rounded-2xl p-3 sm:p-4 border border-amber-200 shadow-inner">
+                <span class="text-[10px] sm:text-xs font-bold text-amber-500 uppercase tracking-widest block mb-0.5">뜻(Hint)</span>
+                <p id="korean-hint" class="text-lg sm:text-xl md:text-2xl font-extrabold text-amber-900 leading-snug">
+                    불러오는 중...
+                </p>
+            </div>
+
+            <!-- 2. 맞춘 결과 영역 (답안 조립존) -->
+            <div>
+                <span class="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest block mb-2">내가 맞춘 문장 (지우려면 해당 단어를 터치!)</span>
+                <div id="answer-zone" class="min-h-[64px] sm:min-h-[80px] bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-2.5 sm:p-3.5 flex flex-wrap gap-1.5 sm:gap-2 items-center justify-center transition-colors">
+                    <!-- 사용자가 선택한 단어들이 반응형 크기로 정렬됨 -->
+                    <p id="empty-placeholder" class="text-slate-400 text-xs sm:text-sm">아래 단어 상자에서 단어를 골라주세요.</p>
+                </div>
+            </div>
+
+            <!-- 3. 뒤죽박죽 섞인 단어 더미 박스 (단어 상자) -->
+            <div>
+                <span class="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest block mb-2">단어 상자</span>
+                <div id="word-pool" class="min-h-[72px] sm:min-h-[90px] bg-yellow-50/50 border border-yellow-100 rounded-2xl p-3 sm:p-4 flex flex-wrap gap-2 items-center justify-center">
+                    <!-- 뒤죽박죽 단어 카드 생성 영역 -->
+                </div>
+            </div>
+
+            <!-- 4. 작동 제어 액션 버튼 세트 (다시 쓰기 / 정답 제출) -->
+            <div class="flex gap-3 sm:gap-4 pt-1">
+                <button id="btn-clear" class="bounce-btn w-1/3 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 sm:py-4 px-3 rounded-2xl shadow-sm text-sm sm:text-base transition-all flex items-center justify-center gap-1.5">
+                    <svg class="w-4 h-4 sm:w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    다시 쓰기
+                </button>
+                <button id="btn-submit" class="bounce-btn w-2/3 bg-green-400 hover:bg-green-500 text-white font-extrabold text-base sm:text-lg py-3 sm:py-4 px-4 rounded-2xl shadow-md shadow-green-200 transition-all flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5 sm:w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    정답 확인하기!
+                </button>
+            </div>
+        </div>
+
+        <!-- [화면 최상단 팝업] 실시간 정오답 피드백 레이어 (기기 최적화 fixed 오버레이) -->
+        <div id="feedback-overlay" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+            <div id="feedback-toast" class="bg-white border-4 p-5 sm:p-7 rounded-3xl shadow-2xl text-center w-full max-w-sm pop-up-animation flex flex-col items-center">
+                <div id="feedback-icon" class="text-5xl sm:text-6xl mb-2">🎉</div>
+                <h3 id="feedback-title" class="text-2xl sm:text-3xl font-extrabold mb-1">참 잘했어요!</h3>
+                <p id="feedback-sub" class="text-xs sm:text-sm text-slate-500 mb-5 leading-relaxed">상세 내용이 들어가는 필드입니다.</p>
+                <button id="btn-feedback-next" class="bounce-btn w-full bg-blue-400 hover:bg-blue-500 text-white font-bold py-3 sm:py-3.5 rounded-xl text-sm sm:text-base transition-all shadow-md">다음 단계로</button>
+            </div>
+        </div>
+
+        <!-- [최종화면 전체 오버레이] 최종 종합 성적 및 결과 리포트 창 -->
+        <div id="result-overlay" class="hidden fixed inset-0 bg-gradient-to-br from-yellow-100 to-amber-100 z-50 flex items-center justify-center p-4 overflow-y-auto">
+            <div class="bg-white rounded-3xl shadow-2xl border-4 border-yellow-300 p-6 sm:p-8 text-center w-full max-w-md pop-up-animation my-auto flex flex-col items-center">
+                <span class="text-5xl sm:text-6xl mb-3">🏆</span>
+                <h2 class="title-font text-4xl sm:text-5xl font-bold text-amber-900 mb-1">훌륭해요! 미션 완수!</h2>
+                <p class="text-slate-500 text-xs sm:text-sm mb-6">오늘의 뒤죽박죽 문장 정렬 퀘스트를 달성했습니다!</p>
+                
+                <!-- 결과 점수 분석 요약 카드 -->
+                <div class="bg-amber-50 rounded-2xl p-4 sm:p-5 border-2 border-amber-200 w-full mb-6 space-y-2">
+                    <p class="text-xs text-amber-700 font-bold uppercase tracking-wider">성적 리포트</p>
+                    <div class="flex justify-between text-base sm:text-lg font-extrabold text-slate-800">
+                        <span>완료한 문항</span>
+                        <span id="final-correct" class="text-slate-950">10 / 10 문항</span>
+                    </div>
+                    <div class="flex justify-between text-base sm:text-lg font-extrabold text-slate-800">
+                        <span>최종 획득 점수</span>
+                        <span id="final-score" class="text-amber-500">200점</span>
+                    </div>
+                </div>
+
+                <button id="btn-restart" class="bounce-btn w-full bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-lg sm:text-xl py-3.5 sm:py-4 rounded-2xl shadow-lg transition-all">
+                    다시 도전하기! 🔄
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 스크립트 제어 영역 -->
+    <script>
+        // 초등 5-6학년 영어 교과과정 기반의 주요 실생활 의사소통 핵심 표현 데이터 (총 12문항)
+        const questionData = [
+            { english: "What do you want to be?", korean: "너는 커서 무엇이 되고 싶니?" },
+            { english: "I want to be a pilot.", korean: "나는 조종사가 되고 싶어." },
+            { english: "Where is the post office?", korean: "우체국은 어디에 있나요?" },
+            { english: "It is next to the school.", korean: "그것은 학교 옆에 있어." },
+            { english: "What are you doing now?", korean: "너는 지금 무엇을 하고 있니?" },
+            { english: "I am playing soccer with friends.", korean: "나는 친구들과 축구를 하고 있어." },
+            { english: "How much is this yellow bag?", korean: "이 노란색 가방은 얼마인가요?" },
+            { english: "It is twelve dollars.", korean: "그것은 12달러입니다." },
+            { english: "What are you going to do this weekend?", korean: "너는 이번 주말에 무엇을 할 예정이니?" },
+            { english: "I am going to visit my grandparents.", korean: "나는 조부모님을 뵙고 올 예정이야." },
+            { english: "Why are you so happy today?", korean: "너는 오늘 왜 그렇게 기분이 좋니?" },
+            { english: "Because I got a perfect score.", korean: "왜냐하면 나 만점 받았거든!" }
+        ];
+
+        const MAX_CHANCES = 3; // 한 문제당 주어지는 기회 수
+        const TOTAL_QUESTIONS = 10; // 플레이할 전체 문제 수
+
+        let questions = [];
+        let currentIdx = 0;
+        let score = 0;
+        let chancesLeft = MAX_CHANCES; // 남은 오답 찬스 카운터
+        
+        let originalWords = []; // 기준이 되는 원본 올바른 단어 배열
+        let scrambledWords = []; // 섞여 있는 상태의 단어 리스트 객체
+        let selectedWords = []; // 사용자가 탭하여 선택 중인 단어 순서 리스트
+        let isCurrentQuestionSolved = false; // 문제를 맞추었거나 기회소모로 넘어갈 수 있는 상태의 가부
+
+        // DOM Element 캐싱
+        const progressText = document.getElementById("progress-text");
+        const scoreText = document.getElementById("score-text");
+        const chanceStars = document.getElementById("chance-stars");
+        const progressBar = document.getElementById("progress-bar");
+        const koreanHint = document.getElementById("korean-hint");
+        const answerZone = document.getElementById("answer-zone");
+        const wordPool = document.getElementById("word-pool");
+        const emptyPlaceholder = document.getElementById("empty-placeholder");
+        
+        const btnClear = document.getElementById("btn-clear");
+        const btnSubmit = document.getElementById("btn-submit");
+        
+        const feedbackOverlay = document.getElementById("feedback-overlay");
+        const feedbackToast = document.getElementById("feedback-toast");
+        const feedbackIcon = document.getElementById("feedback-icon");
+        const feedbackTitle = document.getElementById("feedback-title");
+        const feedbackSub = document.getElementById("feedback-sub");
+        const btnFeedbackNext = document.getElementById("btn-feedback-next");
+
+        const resultOverlay = document.getElementById("result-overlay");
+        const finalCorrect = document.getElementById("final-correct");
+        const finalScore = document.getElementById("final-score");
+        const btnRestart = document.getElementById("btn-restart");
+
+        // 게임 준비 및 상태 리셋
+        function startGame() {
+            // 원본 문제풀에서 무작위로 추출하여 항상 새로운 10문제 셋 구성
+            questions = [...questionData].sort(() => Math.random() - 0.5).slice(0, TOTAL_QUESTIONS);
+            currentIdx = 0;
+            score = 0;
+            resultOverlay.classList.add("hidden");
+            hideFeedback();
+            loadQuestion();
+        }
+
+        // 특정 인덱스의 문제 로딩
+        function loadQuestion() {
+            hideFeedback();
+            isCurrentQuestionSolved = false;
+            chancesLeft = MAX_CHANCES; // 새로운 문제 시작 시 기회 복구
+
+            const currentQ = questions[currentIdx];
+            
+            // 상단 레이아웃 현황판 리프레시
+            progressText.innerText = `문제 ${currentIdx + 1} / ${questions.length}`;
+            scoreText.innerText = `Score: ${score}점`;
+            updateChanceUI();
+            
+            const progressPercent = ((currentIdx) / questions.length) * 100;
+            progressBar.style.width = `${progressPercent}%`;
+
+            // 한글 번역 힌트 표출
+            koreanHint.innerText = currentQ.korean;
+
+            // 영어 스플릿 및 카드 오브젝트화 (고유 index id를 부여하여 중복 철자 버튼 구분)
+            originalWords = currentQ.english.split(" ");
+            scrambledWords = originalWords.map((word, index) => ({
+                id: index,
+                word: word
+            })).sort(() => Math.random() - 0.5);
+
+            selectedWords = [];
+            renderWords();
+        }
+
+        // 별 모양 기회 가시화 업데이트
+        function updateChanceUI() {
+            let stars = "";
+            for (let i = 0; i < MAX_CHANCES; i++) {
+                if (i < chancesLeft) {
+                    stars += "⭐";
+                } else {
+                    stars += "💀";
+                }
+            }
+            chanceStars.innerText = stars;
+        }
+
+        // 단어 버튼 카드들의 상태를 기반으로 돔 동적 갱신
+        function renderWords() {
+            // 1. 맞춰진 텍스트 조립창 리플로우
+            answerZone.innerHTML = "";
+            if (selectedWords.length === 0) {
+                answerZone.appendChild(emptyPlaceholder);
+            } else {
+                selectedWords.forEach((item, index) => {
+                    const wordBtn = document.createElement("button");
+                    // 모바일과 PC에서 크기 비율이 흐트러지지 않도록 상대 단위 패딩 세팅 적용
+                    wordBtn.className = "bounce-btn bg-amber-400 text-amber-950 font-bold px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl border-2 border-amber-500 shadow-sm text-sm sm:text-base md:text-lg pop-up-animation word-card";
+                    wordBtn.innerText = item.word;
+                    wordBtn.addEventListener("click", () => deselectWord(index));
+                    answerZone.appendChild(wordBtn);
+                });
+            }
+
+            // 2. 하단 단어 상자 더미 목록 리플로우
+            wordPool.innerHTML = "";
+            scrambledWords.forEach(item => {
+                const isSelected = selectedWords.some(s => s.id === item.id);
+                const wordBtn = document.createElement("button");
+                
+                if (isSelected) {
+                    // 이미 골라진 단어는 모바일에서도 빈 카드 형태임을 쉽게 인지할 수 있도록 비활성화 처리
+                    wordBtn.className = "bg-slate-100 text-slate-300 border-2 border-slate-200 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-sm sm:text-base md:text-lg cursor-not-allowed opacity-40 pointer-events-none";
+                    wordBtn.innerText = item.word;
+                } else {
+                    wordBtn.className = "bounce-btn bg-white hover:bg-yellow-50 text-slate-800 border-2 border-yellow-200 hover:border-yellow-300 font-bold px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl shadow-sm text-sm sm:text-base md:text-lg word-card active:scale-95";
+                    wordBtn.innerText = item.word;
+                    wordBtn.addEventListener("click", () => selectWord(item));
+                }
+                wordPool.appendChild(wordBtn);
+            });
+        }
+
+        // 단어카드 선택 시 핸들러
+        function selectWord(item) {
+            selectedWords.push(item);
+            renderWords();
+        }
+
+        // 조립창에 들어간 단어 해제 핸들러
+        function deselectWord(index) {
+            selectedWords.splice(index, 1);
+            renderWords();
+        }
+
+        // 답안 유효성 체크 및 기회/점수 연산
+        function checkAnswer() {
+            if (selectedWords.length === 0) return; // 미입력 시 미작동
+
+            const currentQ = questions[currentIdx];
+            const userAnswer = selectedWords.map(s => s.word).join(" ");
+            const isCorrect = userAnswer === currentQ.english;
+
+            if (isCorrect) {
+                // 한 번에 맞췄느냐, 몇 차시도에 맞췄느냐에 따른 메리트 스코어 산정 (+20, +15, +10)
+                isCurrentQuestionSolved = true;
+                const pointsEarned = chancesLeft === 3 ? 20 : (chancesLeft === 2 ? 15 : 10);
+                score += pointsEarned;
+                scoreText.innerText = `Score: ${score}점`;
+                showFeedback(true, currentQ.english, pointsEarned);
+            } else {
+                // 오답 제출 시 기회 하향 조정
+                chancesLeft--;
+                updateChanceUI();
+
+                if (chancesLeft > 0) {
+                    // 아직 남은 찬스가 존재함 -> 다시 시도할 기회 부여
+                    isCurrentQuestionSolved = false;
+                    showFeedback(false, null, 0);
+                } else {
+                    // 남은 찬스가 없음 -> 정답을 보여주고 강제 종료 처리
+                    isCurrentQuestionSolved = true;
+                    showFeedback(false, currentQ.english, 0);
+                }
+            }
+        }
+
+        // 알림 레이어 팝업 제어 함수
+        function showFeedback(isCorrect, correctAnswer, pointsEarned) {
+            feedbackOverlay.classList.remove("hidden");
+            
+            if (isCorrect) {
+                // 정답 맞춤 알림 레이아웃 구성
+                feedbackToast.className = "bg-white border-4 border-green-400 p-5 sm:p-7 rounded-3xl shadow-2xl text-center w-full max-w-xs sm:max-w-sm pop-up-animation flex flex-col items-center";
+                feedbackIcon.innerText = "🎉";
+                feedbackTitle.innerText = "정답입니다!";
+                feedbackTitle.className = "text-2xl sm:text-3xl font-extrabold text-green-600 mb-1";
+                feedbackSub.innerHTML = `문장을 완벽하게 완성했어요!<br><span class="text-amber-500 font-bold">+${pointsEarned}점 획득!</span>`;
+                btnFeedbackNext.innerText = "다음 문제로!";
+                btnFeedbackNext.className = "bounce-btn w-full bg-green-400 hover:bg-green-500 text-white font-bold py-3 rounded-xl transition-all shadow-sm";
+            } else {
+                if (correctAnswer === null) {
+                    // 재도전 기회가 아직 남음
+                    feedbackToast.className = "bg-white border-4 border-amber-400 p-5 sm:p-7 rounded-3xl shadow-2xl text-center w-full max-w-xs sm:max-w-sm pop-up-animation flex flex-col items-center";
+                    feedbackIcon.innerText = "🤔";
+                    feedbackTitle.innerText = "순서가 아쉬워요!";
+                    feedbackTitle.className = "text-2xl sm:text-3xl font-extrabold text-amber-500 mb-1";
+                    feedbackSub.innerHTML = `정답이 아닙니다. 다시 조합해보세요!<br>남은 기회: <span class="text-rose-500 font-extrabold">${chancesLeft}번</span>`;
+                    btnFeedbackNext.innerText = "다시 풀기 🔄";
+                    btnFeedbackNext.className = "bounce-btn w-full bg-amber-400 hover:bg-amber-500 text-white font-bold py-3 rounded-xl transition-all shadow-sm";
+                } else {
+                    // 기회가 완전히 바닥남
+                    feedbackToast.className = "bg-white border-4 border-rose-400 p-5 sm:p-7 rounded-3xl shadow-2xl text-center w-full max-w-xs sm:max-w-sm pop-up-animation flex flex-col items-center";
+                    feedbackIcon.innerText = "😭";
+                    feedbackTitle.innerText = "기회를 모두 썼어요!";
+                    feedbackTitle.className = "text-2xl sm:text-3xl font-extrabold text-rose-500 mb-1";
+                    feedbackSub.innerHTML = `아쉽네요! 정답을 눈으로 읽고 암기해 보아요.<br><span class="text-xs font-bold text-slate-400">정답 문장</span><br><strong class="text-slate-800 text-base sm:text-lg font-black block mt-1">${correctAnswer}</strong>`;
+                    btnFeedbackNext.innerText = "다음 문제로!";
+                    btnFeedbackNext.className = "bounce-btn w-full bg-rose-400 hover:bg-rose-500 text-white font-bold py-3 rounded-xl transition-all shadow-sm";
+                }
+            }
+        }
+
+        function hideFeedback() {
+            feedbackOverlay.classList.add("hidden");
+        }
+
+        // 피드백 팝업창 속 버튼 액션 핸들링
+        function handleFeedbackAction() {
+            hideFeedback();
+            
+            if (isCurrentQuestionSolved) {
+                // 이번 문제 시퀀스가 완료되었다면 다음 문제 인덱스로 이동
+                currentIdx++;
+                if (currentIdx < questions.length) {
+                    loadQuestion();
+                } else {
+                    // 전체 마무리 시 성적창 출력
+                    progressBar.style.width = `100%`;
+                    showFinalResult();
+                }
+            } else {
+                // 기회가 아직 남아 다시 조합하는 상태이므로 조립 존만 비워 재조합 유도
+                selectedWords = [];
+                renderWords();
+            }
+        }
+
+        // 최종 종합 스코어 보드 창 표출
+        function showFinalResult() {
+            resultOverlay.classList.remove("hidden");
+            finalCorrect.innerText = `${questions.length} / ${questions.length} 문항 완료`;
+            finalScore.innerText = `${score}점 / 200점`;
+        }
+
+        // 이벤트 결합 리스너 등록
+        btnClear.addEventListener("click", () => {
+            selectedWords = [];
+            renderWords();
+        });
+
+        btnSubmit.addEventListener("click", checkAnswer);
+        btnFeedbackNext.addEventListener("click", handleFeedbackAction);
+        btnRestart.addEventListener("click", startGame);
+
+        // 로드 즉시 실행
+        window.onload = startGame;
+    </script>
+</body>
+</html>
